@@ -148,3 +148,10 @@ VIAGGIATRENO LIVE - LOG DI SVILUPPO E ARCHITETTURA
 
 [2026-12-27] Fix grafico sagoma motrici/testate nella legenda Frecce:
 - Sostituito pseudo-elemento ::before con gradiente integrato (background-clip: padding-box) su .rail-car per evitare lo sbordo della fascia superiore sul muso arrotondato delle testate e delle motrici E.404.
+
+[2026-12-27] Navigazione stazione e stato arrivo/partenza nelle fermate treno:
+- Aggiunto pulsante/link accanto a ogni fermata nel dettaglio treno per aprire direttamente il tabellone partenze della stazione selezionata.
+- Disposti gli orari Arr. e Part. su due righe separate (Arr. sopra, Part. sotto) con badge di stato (Arrivato / In arrivo e Partito / In partenza).
+
+[2026-12-27] Etichette stato fermate nel dettaglio treno:
+- Sostituiti i badge "In arrivo" e "In partenza" delle fermate non ancora effettuate con "Non arrivato" e "Non partito".

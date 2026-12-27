@@ -2882,6 +2882,37 @@
         // =====================================================================
         // 11. SCHEDA DETTAGLIATA TRENO, BINARI BARRATI E COUNTDOWN PROSSIMA FERMATA
         // =====================================================================
+        async function openStationBoardFromStop(stationName, stationId = "") {
+            const cleanName = String(stationName || "").trim();
+            let code = String(stationId || "").trim();
+            if (!cleanName && !code) return;
+
+            if (!code) {
+                const matches = await searchStationsSmart(cleanName);
+                const exact = matches.find(m => m.name.toUpperCase() === cleanName.toUpperCase()) || matches[0];
+                if (!exact || !exact.code) {
+                    showToast(`Codice stazione non trovato per ${cleanName}`, "error");
+                    return;
+                }
+                code = exact.code;
+            }
+
+            closeTrainModal();
+            switchHomeTab("board");
+
+            STATE.board.stationCode = code;
+            STATE.board.stationName = cleanName || code;
+            STATE.board.direction = "partenze"; // Di base apre le partenze della stazione
+
+            const inputEl = document.getElementById("boardStationInput");
+            const badgeEl = document.getElementById("boardStationCodeBadge");
+            if (inputEl) inputEl.value = STATE.board.stationName;
+            if (badgeEl) badgeEl.textContent = code;
+
+            updateDirectionButtonsUI();
+            executeBoardSearch(true);
+        }
+
         async function openTrainDetail(originCode, trainNumber, departureTimestamp, saveHistory = true, fromRfi = false) {
             STATE.activeModalTrain = { originCode, trainNumber, departureTimestamp, data: null };
 
@@ -3303,12 +3334,13 @@
                 const isNextStop = idx === nextStopIdx;
                 // Anticipo mostrato sulla prossima fermata solo se il treno è in viaggio
                 const allowEarlyNext = isNextStop && trainIsMoving;
+                const suppressed = isStopSuppressed(f, suppressedStops) || f.actualFermataType === 3;
                 const arrHtml = !isFirst
-                    ? formatStopTimeBlock("Arr.", f.arrivo_teorico, f.arrivoReale, delay, passed, allowEarlyNext)
+                    ? formatStopTimeBlock("Arr.", f.arrivo_teorico, f.arrivoReale, delay, passed, allowEarlyNext, suppressed)
                     : "";
                 // Orari Partenza (Previsto vs Effettivo/Stimato)
                 const depHtml = !isLast
-                    ? formatStopTimeBlock("Part.", f.partenza_teorica, f.partenzaReale, delay, passed, false)
+                    ? formatStopTimeBlock("Part.", f.partenza_teorica, f.partenzaReale, delay, passed, false, suppressed)
                     : "";
 
                 // Binario (usa arrivo per destinazione/fermate, partenza per origine)
@@ -3320,7 +3352,6 @@
                     : (f.binarioEffettivoArrivoDescrizione || f.binarioEffettivoPartenzaDescrizione || "");
 
                 const binHtml = renderPlatformBadge(progBin, effBin, false);
-                const suppressed = isStopSuppressed(f, suppressedStops) || f.actualFermataType === 3;
                 const extra = !suppressed && isStopExtra(f, idx, fermate.length, extraStopsSet);
 
                 const rowStyle = suppressed
@@ -3339,16 +3370,32 @@
                         ? `<span class="ml-1.5 px-2 py-0.5 rounded text-[10px] font-extrabold uppercase bg-sky-100 text-sky-800 border border-sky-200">Fermata extra</span>`
                         : "";
 
+                const safeStationName = escapeHtml(f.stazione || "--");
+                const openStationBtn = f.stazione ? `
+                    <button type="button"
+                        onclick="openStationBoardFromStop('${escapeHtml(String(f.stazione)).replace(/'/g, "\\'")}', '${escapeHtml(String(f.id || "")).replace(/'/g, "\\'")}')"
+                        title="Apri tabellone partenze di ${safeStationName}"
+                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 hover:bg-vt-red hover:text-white text-slate-600 border border-slate-200 text-[10px] font-bold transition cursor-pointer shrink-0">
+                        <i data-lucide="layout-list" class="w-3 h-3"></i>
+                        <span>Tabellone</span>
+                    </button>
+                ` : "";
+
                 return `
                     <div class="p-3 sm:p-3.5 rounded-xl border ${rowStyle} flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                         <div class="flex items-start gap-2.5 min-w-0">
                             <span class="mt-1 w-3 h-3 rounded-full shrink-0 ${suppressed ? "bg-red-600" : (extra ? "bg-sky-500" : (passed ? "bg-emerald-500" : "bg-slate-300"))}"></span>
-                            <div class="min-w-0">
-                                <div class="font-extrabold text-xs sm:text-sm ${titleStyle} truncate">
-                                    ${escapeHtml(f.stazione || "--")}
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <button type="button"
+                                        onclick="openStationBoardFromStop('${escapeHtml(String(f.stazione || "")).replace(/'/g, "\\'")}', '${escapeHtml(String(f.id || "")).replace(/'/g, "\\'")}')"
+                                        class="font-extrabold text-xs sm:text-sm ${titleStyle} hover:text-vt-red text-left truncate cursor-pointer">
+                                        ${safeStationName}
+                                    </button>
+                                    ${openStationBtn}
                                     ${stopTagHtml}
                                 </div>
-                                <div class="flex flex-wrap items-center gap-3 mt-1 text-xs">
+                                <div class="flex flex-col gap-1.5 mt-1.5 text-xs">
                                     ${arrHtml}
                                     ${depHtml}
                                 </div>
@@ -3429,10 +3476,24 @@
          * - In orario (0s): nessun badge o testo aggiuntivo
          * - Regole esistenti: partenze mai anticipate; anticipo stimato solo su arrivo prossima fermata.
          */
-        function formatStopTimeBlock(label, progMs, realMs, currentTrainDelayMin, isPassed, isNextStop = false) {
+        function formatStopTimeBlock(label, progMs, realMs, currentTrainDelayMin, isPassed, isNextStop = false, isSuppressed = false) {
             if (!progMs && !realMs) return "";
             const progStr = progMs ? new Date(progMs).toTimeString().slice(0, 5) : "--:--";
             const isDeparture = label.toLowerCase().startsWith("part");
+
+            // Badge stato arrivo/partenza a fianco dell'orario
+            let statusPill = "";
+            if (!isSuppressed) {
+                if (realMs) {
+                    statusPill = isDeparture
+                        ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase bg-sky-100 text-sky-800 border border-sky-200">Partito</span>`
+                        : `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200">Arrivato</span>`;
+                } else {
+                    statusPill = isDeparture
+                        ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-200/80 text-slate-600">Non partito</span>`
+                        : `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-200/80 text-slate-600">Non arrivato</span>`;
+                }
+            }
 
             // 1) Fermata già effettuata: abbiamo l'orario reale
             if (realMs && progMs) {
@@ -3460,19 +3521,18 @@
                 }
 
                 return `
-                    <span class="inline-flex items-center gap-1 bg-slate-100 px-2 py-0.5 rounded flex-wrap">
-                        <span class="text-slate-500">${label}</span>
+                    <div class="inline-flex items-center gap-1 bg-slate-100 px-2 py-1 rounded flex-wrap w-fit">
+                        <span class="text-slate-500 font-semibold w-9">${label}</span>
                         <span class="font-mono text-slate-500">${progStr}</span>
                         <span class="text-slate-400">→</span>
                         <span class="font-mono ${colorClass}">${realStr}</span>
                         ${deltaBadge}
-                    </span>
+                        ${statusPill}
+                    </div>
                 `;
             }
 
             // 2) Fermata futura con ritardo/anticipo stimato del treno
-            // L'anticipo (negativo) si mostra solo sulla prossima fermata se il treno è in viaggio
-            // (isNextStop viene passato true solo in quel caso); altrimenti resta l'orario programmato.
             const allowEarlyEstimate = !isDeparture && isNextStop;
             const skipEarlyNotMoving = currentTrainDelayMin < 0 && !allowEarlyEstimate;
             if (progMs && !isPassed && currentTrainDelayMin !== 0 && !skipEarlyNotMoving) {
@@ -3494,21 +3554,23 @@
                 }
 
                 return `
-                    <span class="inline-flex items-center gap-1 bg-slate-100 px-2 py-0.5 rounded flex-wrap">
-                        <span class="text-slate-500">${label}</span>
+                    <div class="inline-flex items-center gap-1 bg-slate-100 px-2 py-1 rounded flex-wrap w-fit">
+                        <span class="text-slate-500 font-semibold w-9">${label}</span>
                         <span class="font-mono text-slate-600">${progStr}</span>
                         <span class="text-slate-400">~</span>
                         <span class="font-mono ${colorClass}">${estStr}</span>
                         ${deltaBadge}
-                    </span>
+                        ${statusPill}
+                    </div>
                 `;
             }
 
             return `
-                <span class="inline-flex items-center gap-1 bg-slate-100 px-2 py-0.5 rounded">
-                    <span class="text-slate-500">${label}</span>
+                <div class="inline-flex items-center gap-1 bg-slate-100 px-2 py-1 rounded flex-wrap w-fit">
+                    <span class="text-slate-500 font-semibold w-9">${label}</span>
                     <span class="font-mono font-bold text-slate-800">${progStr}</span>
-                </span>
+                    ${statusPill}
+                </div>
             `;
         }
 
