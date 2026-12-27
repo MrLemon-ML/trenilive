@@ -276,30 +276,19 @@
         .rfi-monitor-theme tbody.rfi-monitor-body > tr:hover {
             filter: brightness(1.05);
         }
-        .rfi-monitor-theme .rfi-op-pill {
+        .rfi-monitor-theme .rfi-logo-wrap {
             display: inline-flex;
             align-items: center;
-            justify-content: center;
-            min-width: 76px;
-            padding: 2px 7px;
-            border-radius: 4px;
-            font-size: 10px;
-            font-weight: 900;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
-            background: #111827;
-            color: #f8fafc;
-            border: 1px solid rgba(255, 255, 255, 0.18);
+            justify-content: flex-start;
+            width: 108px;
+            height: 24px;
+            flex: 0 0 108px;
+            overflow: hidden;
         }
-        .rfi-monitor-theme .rfi-op-pill.is-italo {
-            background: #ffffff;
-            color: #b91c1c;
-            border-color: #dc2626;
-        }
-        .rfi-monitor-theme .rfi-op-pill.is-trenord {
-            background: #f8fafc;
-            color: #0f766e;
-            border-color: #0f766e;
+        .rfi-monitor-theme .rfi-logo-svg {
+            display: block;
+            width: 100%;
+            height: 100%;
         }
     </style>
 </head>
@@ -2442,17 +2431,87 @@
         }
 
         function getRfiOperatorBadge(item) {
-            const raw = String(item.categoriaDescrizione || item.compNumeroTreno || "").toUpperCase();
+            const raw = String(
+                `${item.categoriaDescrizione || ""} ${item.compNumeroTreno || ""} ${item.categoria || ""}`
+            ).toUpperCase();
+
             if (item.categoria === "ITV" || raw.includes("ITALO") || raw.includes("NTV")) {
-                return `<span class="rfi-op-pill is-italo">.italo</span>`;
+                return `
+            <span class="rfi-logo-wrap" title="Italo">
+                <svg class="rfi-logo-svg" viewBox="0 0 120 26" aria-label="Italo">
+                    <circle cx="10" cy="18" r="3" fill="#d9262e"/>
+                    <text x="18" y="20" fill="#d9262e" font-family="Inter,system-ui,sans-serif" font-size="18" font-weight="900" font-style="italic" letter-spacing="-0.6">italo</text>
+                </svg>
+            </span>`;
             }
+
             if (raw.includes("TRENORD")) {
-                return `<span class="rfi-op-pill is-trenord">TRENORD</span>`;
+                return `
+            <span class="rfi-logo-wrap" title="Trenord">
+                <svg class="rfi-logo-svg" viewBox="0 0 120 26" aria-label="Trenord">
+                    <path d="M4 11h14l-3 4H7z" fill="#3f6212"/>
+                    <text x="21" y="18" fill="#3f6212" font-family="Inter,system-ui,sans-serif" font-size="12.5" font-weight="900" letter-spacing="0.4">TRENORD</text>
+                </svg>
+            </span>`;
             }
+
+            if (raw.includes("TPER")) {
+                return `
+            <span class="rfi-logo-wrap" title="Trenitalia Tper">
+                <svg class="rfi-logo-svg" viewBox="0 0 120 26" aria-label="Trenitalia Tper">
+                    <path d="M3 16l8-8h10l-8 8z" fill="#b91c1c"/>
+                    <text x="24" y="14" fill="#334155" font-family="Inter,system-ui,sans-serif" font-size="8.5" font-weight="800">TRENITALIA</text>
+                    <text x="24" y="22.5" fill="#b91c1c" font-family="Inter,system-ui,sans-serif" font-size="8.5" font-weight="900">TPER</text>
+                </svg>
+            </span>`;
+            }
+
             if (raw.includes("FRECCIAROSSA") || item.categoria === "FR") {
-                return `<span class="rfi-op-pill">FRECCIAROSSA</span>`;
+                return `
+            <span class="rfi-logo-wrap" title="Frecciarossa">
+                <svg class="rfi-logo-svg" viewBox="0 0 120 26" aria-label="Frecciarossa">
+                    <path d="M2 17h14l5-6h-9z" fill="#b91c1c"/>
+                    <text x="22" y="18" fill="#475569" font-family="Inter,system-ui,sans-serif" font-size="10.5" font-weight="900" font-style="italic" letter-spacing="0.4">FRECCIAROSSA</text>
+                </svg>
+            </span>`;
             }
-            return `<span class="rfi-op-pill">TRENITALIA</span>`;
+
+            if (item.categoria === "ICN" || raw.includes("NOTTE")) {
+                return `
+            <span class="rfi-logo-wrap" title="Intercity Notte">
+                <svg class="rfi-logo-svg" viewBox="0 0 120 26" aria-label="Intercity Notte">
+                    <text x="2" y="12" fill="#334155" font-family="Inter,system-ui,sans-serif" font-size="9.5" font-weight="800">intercity</text>
+                    <text x="2" y="22" fill="#0284c7" font-family="Inter,system-ui,sans-serif" font-size="8.5" font-weight="800">notte</text>
+                </svg>
+            </span>`;
+            }
+
+            if (item.categoria === "IC" || raw.includes("INTERCITY")) {
+                return `
+            <span class="rfi-logo-wrap" title="Intercity">
+                <svg class="rfi-logo-svg" viewBox="0 0 120 26" aria-label="Intercity">
+                    <text x="2" y="18" fill="#0284c7" font-family="Inter,system-ui,sans-serif" font-size="13.5" font-weight="800" letter-spacing="-0.3">intercity</text>
+                </svg>
+            </span>`;
+            }
+
+            if (item.categoria === "REG" || item.categoria === "RV" || raw.includes("REGIONALE")) {
+                return `
+            <span class="rfi-logo-wrap" title="Regionale">
+                <svg class="rfi-logo-svg" viewBox="0 0 120 26" aria-label="Regionale">
+                    <text x="2" y="18" fill="#15803d" font-family="Inter,system-ui,sans-serif" font-size="12.5" font-weight="800">Regionale</text>
+                    <path d="M77 12l5 4-5 4" fill="none" stroke="#16a34a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </span>`;
+            }
+
+            return `
+        <span class="rfi-logo-wrap" title="Trenitalia">
+            <svg class="rfi-logo-svg" viewBox="0 0 120 26" aria-label="Trenitalia">
+                <path d="M3 16l8-8h10l-8 8z" fill="#dc2626"/>
+                <text x="24" y="18" fill="#334155" font-family="Inter,system-ui,sans-serif" font-size="10.5" font-weight="900">TRENITALIA</text>
+            </svg>
+        </span>`;
         }
 
         function renderBoardTable() {

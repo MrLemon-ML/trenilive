@@ -164,3 +164,6 @@ VIAGGIATRENO LIVE - LOG DI SVILUPPO E ARCHITETTURA
 - Aggiunto toggle rfiTheme (salvato in localStorage) sotto "Sorgente tabelloni".
 - Aggiunta classe rfi-monitor-theme applicata solo se sorgente RFI e opzione attiva, con rendering righe stile monitor stazione (operatore, categoria, numero, destinazione, orario, ritardo, binario, pallino stato).
 - CSS dedicato per righe alternate grigio/ambra, testo monospace e badge operatore.
+
+[2026-12-27] Loghi vettoriali operatore nel tema monitor RFI:
+- Sostituiti i badge squadrati .rfi-op-pill con SVG inline (Italo, Trenord, Trenitalia Tper, Frecciarossa, Intercity/Notte, Regionale, Trenitalia).
