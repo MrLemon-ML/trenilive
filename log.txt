@@ -145,3 +145,6 @@ VIAGGIATRENO LIVE - LOG DI SVILUPPO E ARCHITETTURA
 
 [2026-12-27] Correzione mappatura orientamento ViaggiaTreno (Executive):
 - Invertiti i codici A/B in getStopExecutiveBadge: "B" = Executive in testa, "A" = Executive in coda, allineati al sito Trenitalia.
+
+[2026-12-27] Fix grafico sagoma motrici/testate nella legenda Frecce:
+- Sostituito pseudo-elemento ::before con gradiente integrato (background-clip: padding-box) su .rail-car per evitare lo sbordo della fascia superiore sul muso arrotondato delle testate e delle motrici E.404.

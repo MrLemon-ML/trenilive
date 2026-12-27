@@ -141,25 +141,19 @@
             justify-content: space-between;
             width: 68px;
             height: 46px;
-            padding: 4px 6px 5px;
+            padding: 7px 6px 5px;
             border-radius: 6px 6px 3px 3px;
             border: 1.5px solid rgba(255, 255, 255, 0.22);
+            background-image:
+                linear-gradient(180deg, var(--livery-stripe, #dc2626) 0 5px, transparent 5px),
+                var(--car-bg, linear-gradient(180deg, #1e293b 0%, #0f172a 100%));
+            background-clip: padding-box;
             box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
             margin-bottom: 6px;
             transition: transform 0.15s ease;
         }
         .rail-car:hover {
             transform: translateY(-2px);
-        }
-        .rail-car::before {
-            content: "";
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 5px;
-            border-radius: 4px 4px 0 0;
-            background: var(--livery-stripe, #dc2626);
         }
         .rail-car::after {
             content: "";
@@ -180,20 +174,15 @@
             border-bottom-left-radius: 8px;
             padding-left: 12px;
         }
-        .rail-car.nose-head::before {
-            border-top-left-radius: 24px 32px;
-        }
         .rail-car.nose-tail {
             width: 78px;
             border-top-right-radius: 26px 34px;
             border-bottom-right-radius: 8px;
             padding-right: 12px;
         }
-        .rail-car.nose-tail::before {
-            border-top-right-radius: 24px 32px;
-        }
         .rail-car.is-loco {
-            background: linear-gradient(135deg, #991b1b 0%, #450a0a 100%);
+            --car-bg: linear-gradient(135deg, #991b1b 0%, #450a0a 100%);
+            --livery-stripe: #f87171;
             border-color: #f87171;
             color: #fecaca;
         }
@@ -214,34 +203,34 @@
             background: rgba(56, 189, 248, 0.45);
         }
         .lvl-exec {
-            background: linear-gradient(180deg, #78350f 0%, #451a03 100%);
-            border-color: #fbbf24;
+            --car-bg: linear-gradient(180deg, #78350f 0%, #451a03 100%);
             --livery-stripe: #fbbf24;
+            border-color: #fbbf24;
         }
         .lvl-bus {
-            background: linear-gradient(180deg, #1e3a8a 0%, #172554 100%);
-            border-color: #60a5fa;
+            --car-bg: linear-gradient(180deg, #1e3a8a 0%, #172554 100%);
             --livery-stripe: #dc2626;
+            border-color: #60a5fa;
         }
         .lvl-prem {
-            background: linear-gradient(180deg, #581c87 0%, #3b0764 100%);
-            border-color: #c084fc;
+            --car-bg: linear-gradient(180deg, #581c87 0%, #3b0764 100%);
             --livery-stripe: #dc2626;
+            border-color: #c084fc;
         }
         .lvl-std {
-            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
-            border-color: #94a3b8;
+            --car-bg: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
             --livery-stripe: #dc2626;
+            border-color: #94a3b8;
         }
         .lvl-1cl {
-            background: linear-gradient(180deg, #065f46 0%, #022c22 100%);
-            border-color: #34d399;
+            --car-bg: linear-gradient(180deg, #065f46 0%, #022c22 100%);
             --livery-stripe: #e11d48;
+            border-color: #34d399;
         }
         .lvl-2cl {
-            background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
-            border-color: #cbd5e1;
+            --car-bg: linear-gradient(180deg, #334155 0%, #1e293b 100%);
             --livery-stripe: #e11d48;
+            border-color: #cbd5e1;
         }
     </style>
 </head>
