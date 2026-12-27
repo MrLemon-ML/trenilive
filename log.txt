@@ -137,3 +137,11 @@ VIAGGIATRENO LIVE - LOG DI SVILUPPO E ARCHITETTURA
 - Aggiunto selettore modelli per ETR 500, FR 1000 (ETR 400/410), ETR 600, ETR 700 ed ETR 485 (FA/FB) con ripartizione classi.
 - Aggiornata logica dettaglio treno per distinguere i convogli dotati di classe Executive da quelli senza Executive.
 ========================================================================
+
+[2026-12-27] Posizione carrozza Executive per singola fermata:
+- Rimossa l'indicazione dall'header superiore del dettaglio treno.
+- Aggiunto badge giallo con icona corona ("Executive in testa" / "Executive in coda") in ogni card stazione leggendo l'orientamento ViaggiaTreno per fermata.
+========================================================================
+
+[2026-12-27] Correzione mappatura orientamento ViaggiaTreno (Executive):
+- Invertiti i codici A/B in getStopExecutiveBadge: "B" = Executive in testa, "A" = Executive in coda, allineati al sito Trenitalia.
