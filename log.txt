@@ -120,3 +120,9 @@ VIAGGIATRENO LIVE - LOG DI SVILUPPO E ARCHITETTURA
 [2026-12-27] Credito autore nel drawer:
 - Sostituito il blocco "Endpoint API" con "Creato da: MrLemon_" e rimossa la riga JS che aggiornava drawerApiEndpointLabel.
 ========================================================================
+
+[2026-12-27] UX treni e tabellone RFI:
+- Anticipo sulla prossima fermata applicato solo se il treno è in viaggio (helper isTrainStoppedAtStation); se fermo resta l'orario programmato.
+- Header del dettaglio treno su mobile spostato più in basso (safe-area) e con destinazione/ultimo rilevamento su più righe.
+- Refresh RFI non distruttivo: mantiene le righe esistenti e l'orario di ultimo aggiornamento finché non arrivano i nuovi dati; in caso di errore tiene i dati precedenti.
+========================================================================

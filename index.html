@@ -62,6 +62,42 @@
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #E2E8F0; }
         ::-webkit-scrollbar-thumb { background: #94A3B8; border-radius: 9999px; }
+        /* Header modale treno: su mobile più in basso e con testo leggibile su più righe */
+        .train-detail-sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+        }
+        @media (max-width: 640px) {
+            #trainModal {
+                align-items: flex-start;
+                padding-top: calc(env(safe-area-inset-top, 0px) + 44px);
+                padding-bottom: 1rem;
+            }
+            #trainModal > div {
+                max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 60px);
+            }
+            .train-detail-sticky-header {
+                padding: 0.65rem 0.75rem;
+                gap: 0.5rem;
+            }
+            .train-detail-sticky-meta {
+                min-width: 0;
+                flex: 1 1 auto;
+            }
+            .train-detail-sticky-route {
+                white-space: normal;
+                line-height: 1.2;
+                font-size: 0.8rem;
+                overflow-wrap: anywhere;
+            }
+            .train-detail-sticky-last {
+                white-space: normal;
+                line-height: 1.25;
+                font-size: 0.7rem;
+                overflow-wrap: anywhere;
+            }
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-vt-red selection:text-white">
@@ -333,7 +369,7 @@
                     </div>
 
                     <!-- Tabella Partenze / Arrivi -->
-                    <div class="overflow-x-auto">
+                    <div id="boardTableWrap" class="overflow-x-auto transition-opacity">
                         <table class="w-full text-left border-collapse min-w-[640px]">
                             <thead>
                                 <tr class="bg-slate-950/70 text-[11px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800">
@@ -761,12 +797,12 @@
     <!-- ===================================================================== -->
     <div id="trainModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-6 overflow-y-auto">
         <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden">
-            <div class="bg-vt-navy text-white px-4 sm:px-6 py-4 flex items-center justify-between gap-2 border-b border-slate-800">
+            <div class="train-detail-sticky-header bg-vt-navy text-white px-4 sm:px-6 py-4 flex items-center justify-between gap-2 border-b border-slate-800">
                 <div class="flex items-center gap-3 min-w-0">
                     <span id="modalTrainBadge" class="px-2.5 py-1 rounded-lg text-xs font-extrabold uppercase bg-vt-red text-white shrink-0">TRENO</span>
-                    <div class="min-w-0">
-                        <h3 id="modalTrainRoute" class="font-extrabold text-sm sm:text-lg leading-tight truncate">Caricamento...</h3>
-                        <p id="modalTrainSub" class="text-xs text-slate-400 truncate">Dati reali ViaggiaTreno</p>
+                    <div class="train-detail-sticky-meta min-w-0">
+                        <h3 id="modalTrainRoute" class="train-detail-sticky-route font-extrabold text-sm sm:text-lg leading-tight sm:truncate">Caricamento...</h3>
+                        <p id="modalTrainSub" class="train-detail-sticky-last text-xs text-slate-400 sm:truncate">Dati reali ViaggiaTreno</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
@@ -1880,8 +1916,30 @@
             // Sorgente RFI: monitor arrivi/partenze dell'infrastruttura (include altri operatori)
             if (STATE.settings.boardSource === "rfi") {
                 const isArrivals = STATE.board.direction === "arrivi";
-                tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400"><i data-lucide="loader-2" class="w-5 h-5 animate-spin inline-block mr-2"></i>Caricamento tabellone RFI...</td></tr>`;
-                if (window.lucide) lucide.createIcons();
+                const boardKey = `${STATE.board.stationCode || ""}|${STATE.board.direction}|rfi`;
+                // Se il tabellone mostra già dati RFI validi per la stessa stazione/direzione,
+                // li teniamo visibili durante l'aggiornamento (niente salto di scroll).
+                const hasExistingRows = STATE.board._boardKey === boardKey &&
+                    Array.isArray(STATE.board.trains) && STATE.board.trains.length > 0;
+                const tableWrap = document.getElementById("boardTableWrap");
+
+                if (!hasExistingRows) {
+                    tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400"><i data-lucide="loader-2" class="w-5 h-5 animate-spin inline-block mr-2"></i>Caricamento tabellone RFI...</td></tr>`;
+                    if (window.lucide) lucide.createIcons();
+                } else if (tableWrap) {
+                    tableWrap.classList.add("opacity-60");
+                }
+
+                // In caso di errore, se ci sono dati precedenti li manteniamo e non tocchiamo
+                // l'orario di ultimo aggiornamento.
+                const handleRfiError = (html) => {
+                    if (hasExistingRows) {
+                        showToast("Aggiornamento RFI non riuscito: mantengo gli ultimi dati validi.", "error");
+                    } else {
+                        tbody.innerHTML = html;
+                    }
+                };
+
                 try {
                     const placeId = await resolveRfiPlaceId(STATE.board.stationName, STATE.board.stationCode);
                     const qs = placeId
@@ -1889,16 +1947,20 @@
                         : `name=${encodeURIComponent(STATE.board.stationName || "")}`;
                     const resp = await fetch(`${getProxyRoot()}/api/rfi/board?${qs}&arrivals=${isArrivals}`);
                     const json = await resp.json();
+                    if (reqSeq !== STATE.board._reqSeq) return;
                     if (!resp.ok || !json.ok || !Array.isArray(json.rows)) {
-                        tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400">Nessun dato disponibile dal monitor RFI per questa stazione. Verifica <code class="text-amber-300">node server.js</code>.</td></tr>`;
+                        handleRfiError(`<tr><td colspan="6" class="py-10 text-center text-slate-400">Nessun dato disponibile dal monitor RFI per questa stazione. Verifica <code class="text-amber-300">node server.js</code>.</td></tr>`);
                         return;
                     }
-                    if (reqSeq !== STATE.board._reqSeq) return;
                     STATE.board.trains = json.rows.map(r => normalizeRfiRow(r, isArrivals));
+                    STATE.board._boardKey = boardKey;
                     document.getElementById("boardLastUpdate").textContent = `${t("last_update")}: ${new Date().toLocaleTimeString("it-IT")} (${json.rows.length} treni · RFI)`;
                     renderBoardTable();
                 } catch (err) {
-                    tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400">Errore nel caricamento del monitor RFI: ${escapeHtml(err.message || "sconosciuto")}</td></tr>`;
+                    if (reqSeq !== STATE.board._reqSeq) return;
+                    handleRfiError(`<tr><td colspan="6" class="py-10 text-center text-slate-400">Errore nel caricamento del monitor RFI: ${escapeHtml(err.message || "sconosciuto")}</td></tr>`);
+                } finally {
+                    if (tableWrap && reqSeq === STATE.board._reqSeq) tableWrap.classList.remove("opacity-60");
                 }
                 return;
             }
@@ -1913,6 +1975,7 @@
             }
 
             STATE.board.trains = res.data;
+            STATE.board._boardKey = `${STATE.board.stationCode || ""}|${STATE.board.direction}|carrier`;
             document.getElementById("boardLastUpdate").textContent = `${t("last_update")}: ${new Date().toLocaleTimeString("it-IT")} (${res.data.length} treni)`;
             renderBoardTable();
         }
@@ -2617,6 +2680,21 @@
         }
 
         /**
+         * Ritorna true se il treno risulta fermo in una stazione: all'ultima fermata
+         * rilevata c'è l'arrivo ma non ancora la partenza.
+         */
+        function isTrainStoppedAtStation(td) {
+            if (!td) return false;
+            if (td.inStazione === true) return true;
+            const fermate = Array.isArray(td.fermate) ? td.fermate : [];
+            for (let i = fermate.length - 1; i >= 0; i--) {
+                const f = fermate[i];
+                if (f && f.arrivoReale) return !f.partenzaReale;
+            }
+            return false;
+        }
+
+        /**
          * Calcola i dettagli della prossima fermata e il countdown in secondi
          * considerando l'orario previsto + il ritardo/anticipo attuale del treno.
          */
@@ -2648,7 +2726,11 @@
             const progArrMs = nextStop.arrivo_teorico || nextStop.programmata || nextStop.partenza_teorica;
             if (!progArrMs) return { status: "unknown" };
 
-            const delayMs = Number(td.ritardo || 0) * 60 * 1000;
+            // L'anticipo si propaga alla prossima stazione solo se il treno è in viaggio:
+            // se è fermo in stazione, si usa l'orario programmato (ritardo 0).
+            const stopped = isTrainStoppedAtStation(td);
+            const rawDelayMs = Number(td.ritardo || 0) * 60 * 1000;
+            const delayMs = (stopped && rawDelayMs < 0) ? 0 : rawDelayMs;
             const estimatedArrMs = progArrMs + delayMs;
             const diffSeconds = Math.round((estimatedArrMs - Date.now()) / 1000);
 
@@ -2818,6 +2900,7 @@
             // Timeline fermate
             const fermate = Array.isArray(td.fermate) ? td.fermate : [];
             const nextStopIdx = fermate.findIndex((f, i) => i > 0 && !f.arrivoReale);
+            const trainIsMoving = !isTrainStoppedAtStation(td);
             const extraStopsSet = new Set(
                 (Array.isArray(td.fermateExtra) ? td.fermateExtra : [])
                     .map(f => String((f && (f.stazione || f.id)) || f || "").trim().toUpperCase())
@@ -2830,8 +2913,10 @@
 
                 // Orari Arrivo (Previsto vs Effettivo/Stimato con colore Rosso=Ritardo, Verde=Anticipo)
                 const isNextStop = idx === nextStopIdx;
+                // Anticipo mostrato sulla prossima fermata solo se il treno è in viaggio
+                const allowEarlyNext = isNextStop && trainIsMoving;
                 const arrHtml = !isFirst
-                    ? formatStopTimeBlock("Arr.", f.arrivo_teorico, f.arrivoReale, delay, passed, isNextStop)
+                    ? formatStopTimeBlock("Arr.", f.arrivo_teorico, f.arrivoReale, delay, passed, allowEarlyNext)
                     : "";
                 // Orari Partenza (Previsto vs Effettivo/Stimato)
                 const depHtml = !isLast
@@ -2997,9 +3082,12 @@
             }
 
             // 2) Fermata futura con ritardo/anticipo stimato del treno
-            if (progMs && !isPassed && currentTrainDelayMin !== 0) {
+            // L'anticipo (negativo) si mostra solo sulla prossima fermata se il treno è in viaggio
+            // (isNextStop viene passato true solo in quel caso); altrimenti resta l'orario programmato.
+            const allowEarlyEstimate = !isDeparture && isNextStop;
+            const skipEarlyNotMoving = currentTrainDelayMin < 0 && !allowEarlyEstimate;
+            if (progMs && !isPassed && currentTrainDelayMin !== 0 && !skipEarlyNotMoving) {
                 const rawEstMs = progMs + currentTrainDelayMin * 60000;
-                const allowEarlyEstimate = !isDeparture && isNextStop;
                 const effectiveEstMs = allowEarlyEstimate ? rawEstMs : Math.max(progMs, rawEstMs);
                 const diffMs = effectiveEstMs - progMs;
                 const estStr = new Date(effectiveEstMs).toTimeString().slice(0, 5);
