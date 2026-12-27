@@ -116,3 +116,7 @@ VIAGGIATRENO LIVE - LOG DI SVILUPPO E ARCHITETTURA
 - Impostato server.js su HOST=127.0.0.1 con whitelist origini treni.live / www.treni.live (403 per origini diverse).
 - Documentata configurazione DNS Namecheap (record A @ e www), firewall UFW, servizio Node locale e reverse proxy Nginx + TLS.
 ========================================================================
+
+[2026-12-27] Credito autore nel drawer:
+- Sostituito il blocco "Endpoint API" con "Creato da: MrLemon_" e rimossa la riga JS che aggiornava drawerApiEndpointLabel.
+========================================================================

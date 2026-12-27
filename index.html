@@ -186,8 +186,7 @@
         </div>
 
         <div class="p-4 border-t border-slate-800 text-[11px] text-slate-400 space-y-1">
-            <div class="font-semibold text-slate-300">Endpoint API:</div>
-            <div id="drawerApiEndpointLabel" class="font-mono break-all text-slate-400">/api/viaggiatreno</div>
+            <div class="font-semibold text-slate-300">Creato da: <span class="text-sky-400">MrLemon_</span></div>
         </div>
     </aside>
 
@@ -959,7 +958,6 @@
          */
         function syncSettingsUI() {
             const s = STATE.settings;
-            document.getElementById("drawerApiEndpointLabel").textContent = getApiBaseUrl();
             document.getElementById("settingHistoryLimit").value = s.historyLimit;
             document.getElementById("settingHistoryLimitBadge").textContent = s.historyLimit;
             document.getElementById("settingAutoRefresh").checked = s.autoRefresh;
