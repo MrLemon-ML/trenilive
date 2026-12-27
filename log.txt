@@ -1,0 +1,118 @@
+========================================================================
+VIAGGIATRENO LIVE - LOG DI SVILUPPO E ARCHITETTURA
+========================================================================
+[2026-12-27] Struttura iniziale del progetto creata:
+1. server.js:
+   - Proxy Node.js nativo (zero dipendenze npm esterne) verso
+     http://www.viaggiatreno.it/infomobilita/resteasy/viaggiatreno.
+   - Espone /api/viaggiatreno/* e serve anche i file statici del sito
+     su porta 3000 (0.0.0.0) per test immediato su PC Windows e smartphone
+     in rete locale, pronto per deploy dietro reverse proxy HTTPS su VPS Linux.
+
+2. config.js:
+   - Centralizza DEFAULT_API_BASE_URL (dinamico su window.location.origin),
+     tempi di auto-refresh (25s), limiti cronologia (min 0, default 5, max 30),
+     toggle puntino stato API, colori/sigle categorie treno e registro lingue.
+
+3. lang/it_it.js:
+   - Dizionario completo in italiano. Supporta aggiunta dinamica di nuove
+     lingue (es. lang/en_us.js) registrandole in config.js.
+
+4. index.html:
+   - Header mobile-first con menu hamburger (3 lineette), puntino LED verde/rosso
+     stato API, switch rapido aggiornamento continuo e orologio live.
+   - Tabellone Partenze/Arrivi con data/ora libera, filtri categoria, ultimo
+     aggiornamento e click per aprire il dettaglio treno.
+   - Ricerca Tratta (Da -> A) tramite endpoint /soluzioniViaggioNew con apertura
+     diretta dei singoli treni della soluzione.
+   - Ricerca Numero Treno con gestione omonimi: apertura diretta se 1 risultato,
+     pop-up di selezione se > 1 risultato.
+   - Dettaglio treno con:
+     * Countdown in tempo reale all'arrivo nella prossima stazione calcolato
+       su orario previsto + ritardo/anticipo attuale.
+     * Orari programmati vs effettivi/stimati (ROSSO = ritardo, VERDE = anticipo).
+     * Binari: neutro se previsto, verde se confermato, vecchio binario barrato
+       e rimpicciolito accanto al nuovo se variato.
+   - Sezione Infomobilità & News (/news/0/it) e Legenda completa.
+
+[2026-12-27] Fix visualizzazione e affidabilità API:
+- Aggiunto resolveTrainCategory() per riconoscere FR/FA/FB/IC/RV anche quando categoria è TRN.
+- Aggiornato renderPlatformBadge() per gestire "16 AV" / "AV" senza falsi cambi binario barrati.
+- Reso callApi() meno sensibile a singoli ping falliti sull'indicatore API e aggiunto fallback su /partenze per le tratte senza soluzioni dirette.
+- Aggiunti pulsante Aggiorna + orario ultimo sync accanto alla X nel modale treno e riquadro dedicato all'ultimo rilevamento.
+
+[2026-12-27] Regola orari di partenza:
+- Aggiornata formatStopTimeBlock() affinché le partenze (reali e stimate) non vengano mai mostrate o colorate in anticipo rispetto all'orario programmato, mantenendo il verde solo per gli arrivi/transiti anticipati.
+
+[2026-12-27] Stime future fermate e countdown:
+- Applicato Math.max(progMs, rawEstMs) anche alle stime future di arrivo e al countdown della prossima fermata, evitando proiezioni in anticipo o colorazioni verdi sulle fermate non ancora raggiunte.
+
+[2026-12-27] Anticipo su prossima fermata in viaggio:
+- Consentita la stima e la colorazione verde di anticipo sull'arrivo della sola prossima fermata (isNextStop), mantenendo il blocco Math.max(progMs, rawEstMs) su tutte le partenze e sulle stime di arrivo successive.
+
+[2026-12-27] Delta minuti/secondi su fermate:
+- Aggiunta formatDeltaMinSec() e badge delta (+/- m/s) in formatStopTimeBlock() con colori pastello (rosso chiaro per ritardo, verde chiaro per anticipo) e nessuna etichetta quando la differenza è 0s.
+
+[2026-12-27] Fix ricerca tratte (Dirette + Cambi) senza prezzi:
+- Rimosso l'endpoint dismesso soluzioniViaggioNew (404).
+- Aggiunta rotta POST /api/trenitalia/solutions in server.js verso lefrecce.it/Channels.Website.BFF.WEB/website/ticket/solutions.
+- Integrato /autocompletaStazioneNTS/{stazione} per ottenere gli ID stazione a 9 cifre (es. 830005043) e mostrare soluzioni dirette e con 1/2 cambi stile Trenitalia senza prezzi, con apertura diretta dell'andamento live di ogni singolo treno.
+- Mantenuto fallback automatico su ViaggiaTreno (/partenze + /andamentoTreno) con silentHealth: true per non alterare il LED stato API.
+
+[2026-12-27] Riconoscimento categoria da campi ViaggiaTreno:
+- Aggiornata resolveTrainCategory() per estrarre la sigla (es. FR 9304) da compNumeroTreno, categoriaDescrizione, tipoTreno e subTitle prima di ricorrere a eventuali fallback numerici.
+
+[2026-12-27] Sub-navbar fissa, Notizie multi-regione e Lavori Programmati:
+- Mantenuta sempre visibile la barra tab in alto anche in Avvisi & News e Lavori Programmati.
+- Aggiunte rotte proxy /api/trenitalia/news e /api/trenitalia/planned-works in server.js.
+- Implementato filtro multi-regione, pulsante Aggiorna e orario ultimo aggiornamento su Notizie Infomobilità.
+- Aggiunta sezione Lavori Programmati con filtri regione, intervallo date, ordinamento e link PDF.
+
+[2026-12-27] Modalità Live 5s su Partenze/Arrivi:
+- Aggiunto pulsante Live accanto ad "Adesso" nel campo Ora del tabellone con badge cooldown (5s -> 0s) e refresh automatico ogni 5 secondi protetto da lock anti-sovrapposizione.
+
+[2026-12-27] Live 5s tabellone in rosso e blocco Data/Ora:
+- Cambiato il badge/pulsante Live 5s attivo in rosso (bg-vt-red) con cooldown in tono.
+- Aggiunto setBoardDateTimeLocked() per disabilitare data, ora e pulsanti rapidi (-1g, Oggi, Domani, Adesso) finché la modalità Live è attiva.
+
+[2026-12-27] Autocomplete stazioni con parole intermedie:
+- Aggiunto proxy GET /api/trenitalia/locations in server.js.
+- Aggiunta searchStationsSmart() in index.html con unione di autocompletaStazione, autocompletaStazioneNTS e locations Trenitalia, normalizzazione abbreviazioni (S. -> san) e ranking su parole intermedie.
+
+[2026-12-27] Rebranding:
+- Rinominato il sito da ViaggiaTrenoLive a Treni.Live in index.html (<title> e navbar), dizionari lingua e log di avvio.
+
+[2026-12-27] Favicon Treni.Live:
+- Impostato il logo SVG del treno come favicon inline in <head> di index.html al posto dell'icona predefinita.
+
+[2026-12-27] Stati soppressioni e fermate extra:
+- Aggiunti inspectTrainChanges(), isStopSuppressed() e isStopExtra() per evidenziare treni cancellati, fermate soppresse (barrate in rosso) e fermate aggiunte (badge Fermata extra) nel modale e sul tabellone.
+
+[2026-12-27] Fix falso positivo "Fermata extra" sul capolinea:
+- Rimosso il controllo tipoFermata === "A" da isStopExtra() ed esclusa l'ultima fermata (capolinea), aggiungendo il supporto a fermateExtra.
+
+[2026-12-27] Fix filtro Frecce nel tabellone:
+- Aggiunti getBoardCategoryGroup() e matchesBoardCategoryFilter() basati su resolveTrainCategory() così i treni Freccia non vengono esclusi per categoria grezza/vuota.
+
+[2026-12-27] Sorgente tabelloni commutabile (Vettore / RFI):
+- Aggiunto proxy GET /api/rfi/board in server.js per leggere il monitor arrivi/partenze RFI (inclusi operatori come Italo).
+- Aggiunta impostazione STATE.settings.boardSource con normalizzazione righe nel tabellone.
+
+[2026-12-27] Flag In partenza / In arrivo su tabelloni RFI:
+- Estratto lo stato della colonna In partenza / In Arrivo in /api/rfi/board e propagato in normalizeRfiRow() e renderBoardTable().
+
+[2026-12-27] Badge sorgente RFI/Trenitalia, controlli RFI e limiti timer:
+- Aggiunto badge esplicito Trenitalia/RFI sul tabellone e nascosti DATA/ORA/Live su RFI lasciando solo Aggiorna.
+- Aggiunte impostazioni intervallo per Live Auto globale (default 25s, range 5-300s) e Live tabellone Trenitalia (default 5s, range 2-300s).
+
+[2026-12-27] Fix apertura dettaglio treni da tabellone RFI:
+- Rimosso il blocco anticipato su _source === "rfi": ora viene sempre tentata la risoluzione su ViaggiaTreno prima di mostrare il fallback RFI.
+
+[2026-12-27] Badge sorgente cliccabile e colori RFI/Trenitalia:
+- Impostato boardSourceBadge in giallo (RFI) e rosso (Trenitalia) con toggle diretto al clic sincronizzato con Impostazioni e tabellone.
+
+[2026-12-27] Blocco URL API e deploy treni.live su VPS:
+- Rimosso il campo modificabile URL BASE API / PROXY dalla UI di index.html; fissato l'uso same-origin (/api/viaggiatreno) tramite getApiBaseUrl()/getProxyRoot() e ignorato il vecchio apiBaseUrl da localStorage.
+- Impostato server.js su HOST=127.0.0.1 con whitelist origini treni.live / www.treni.live (403 per origini diverse).
+- Documentata configurazione DNS Namecheap (record A @ e www), firewall UFW, servizio Node locale e reverse proxy Nginx + TLS.
+========================================================================
