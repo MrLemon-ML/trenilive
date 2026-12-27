@@ -159,3 +159,8 @@ VIAGGIATRENO LIVE - LOG DI SVILUPPO E ARCHITETTURA
 [2026-12-27] Fix sovrapposizione tendina Numero Treno:
 - Alzato lo z-index di backdrop/drawer/modali rispetto ai dropdown di ricerca.
 - Aggiunta chiusura automatica di #trainAutocompleteDropdown su click esterno, Esc e apertura del menu laterale.
+
+[2026-12-27] Tema monitor RFI opzionale in Impostazioni:
+- Aggiunto toggle rfiTheme (salvato in localStorage) sotto "Sorgente tabelloni".
+- Aggiunta classe rfi-monitor-theme applicata solo se sorgente RFI e opzione attiva, con rendering righe stile monitor stazione (operatore, categoria, numero, destinazione, orario, ritardo, binario, pallino stato).
+- CSS dedicato per righe alternate grigio/ambra, testo monospace e badge operatore.

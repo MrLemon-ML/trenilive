@@ -250,6 +250,57 @@
         #routeToDropdown {
             z-index: 40;
         }
+
+        /* Tema opzionale monitor RFI (attivo solo con boardSource === 'rfi' e rfiTheme === true) */
+        .rfi-monitor-theme #boardTableWrap table {
+            min-width: 700px;
+            background: #3a3d40;
+        }
+        .rfi-monitor-theme thead tr {
+            background: #2b2d30 !important;
+            color: #f3d26b !important;
+            border-bottom: 1px solid #52565b !important;
+        }
+        .rfi-monitor-theme tbody.rfi-monitor-body > tr:nth-child(odd) {
+            background-color: #4b4e52;
+            color: #f6d56a;
+        }
+        .rfi-monitor-theme tbody.rfi-monitor-body > tr:nth-child(even) {
+            background-color: #e7cf7a;
+            color: #2c2a24;
+        }
+        .rfi-monitor-theme tbody.rfi-monitor-body > tr {
+            border-bottom: 1px solid rgba(15, 23, 42, 0.25);
+            font-family: "JetBrains Mono", monospace;
+        }
+        .rfi-monitor-theme tbody.rfi-monitor-body > tr:hover {
+            filter: brightness(1.05);
+        }
+        .rfi-monitor-theme .rfi-op-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 76px;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            background: #111827;
+            color: #f8fafc;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+        .rfi-monitor-theme .rfi-op-pill.is-italo {
+            background: #ffffff;
+            color: #b91c1c;
+            border-color: #dc2626;
+        }
+        .rfi-monitor-theme .rfi-op-pill.is-trenord {
+            background: #f8fafc;
+            color: #0f766e;
+            border-color: #0f766e;
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-vt-red selection:text-white">
@@ -1009,6 +1060,14 @@
                     </p>
                 </div>
 
+                <div class="pt-3 flex items-center justify-between gap-4">
+                    <div>
+                        <div class="text-sm font-bold text-slate-800">Tema monitor RFI (solo tabellone RFI)</div>
+                        <div class="text-xs text-slate-500">Applica righe alternate grigio/ambra, testo monospace e badge operatore in stile tabellone di stazione.</div>
+                    </div>
+                    <input type="checkbox" id="settingRfiTheme" onchange="saveSettingsFromForm()" class="w-5 h-5 accent-vt-red cursor-pointer">
+                </div>
+
                 <!-- 4. Selettore Lingua -->
                 <div class="pt-4 border-t border-slate-100 space-y-2">
                     <label for="settingLanguageSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-700" data-i18n="settings_language">
@@ -1123,7 +1182,8 @@
                 boardLiveSec: TIMER_LIMITS.boardLive.defaultSec,
                 showApiLed: window.APP_CONFIG.DEFAULT_SHOW_API_LED,
                 language: window.APP_CONFIG.DEFAULT_LANGUAGE,
-                boardSource: "carrier"
+                boardSource: "carrier",
+                rfiTheme: false
             },
             apiOnline: false,
             currentSection: "home",
@@ -1237,6 +1297,7 @@
                     STATE.settings.autoRefreshSec = clampTimerSeconds(saved.autoRefreshSec ?? TIMER_LIMITS.autoLive.defaultSec, "autoLive");
                     STATE.settings.boardLiveSec = clampTimerSeconds(saved.boardLiveSec ?? TIMER_LIMITS.boardLive.defaultSec, "boardLive");
                     STATE.settings.boardSource = saved.boardSource === "rfi" ? "rfi" : "carrier";
+                    STATE.settings.rfiTheme = Boolean(saved.rfiTheme);
                     STATE.refreshCountdown = STATE.settings.autoRefreshSec;
                     STATE.boardLive.intervalSec = STATE.settings.boardLiveSec;
                     STATE.boardLive.cooldown = STATE.settings.boardLiveSec;
@@ -1262,6 +1323,8 @@
             document.getElementById("settingShowApiLed").checked = s.showApiLed;
             const srcSel = document.getElementById("settingBoardSource");
             if (srcSel) srcSel.value = s.boardSource === "rfi" ? "rfi" : "carrier";
+            const rfiThemeEl = document.getElementById("settingRfiTheme");
+            if (rfiThemeEl) rfiThemeEl.checked = Boolean(s.rfiTheme);
             const autoSecEl = document.getElementById("settingAutoRefreshSec");
             if (autoSecEl) autoSecEl.value = s.autoRefreshSec;
             const boardSecEl = document.getElementById("settingBoardLiveSec");
@@ -1308,6 +1371,8 @@
             STATE.settings.autoRefresh = document.getElementById("settingAutoRefresh").checked;
             STATE.settings.showApiLed = document.getElementById("settingShowApiLed").checked;
             STATE.settings.boardSource = document.getElementById("settingBoardSource").value === "rfi" ? "rfi" : "carrier";
+            const rfiThemeCb = document.getElementById("settingRfiTheme");
+            if (rfiThemeCb) STATE.settings.rfiTheme = Boolean(rfiThemeCb.checked);
             persistSettings();
             showToast(t("settings_saved_toast"), "success");
             checkApiHealth(false);
@@ -1357,7 +1422,8 @@
                 boardLiveSec: TIMER_LIMITS.boardLive.defaultSec,
                 showApiLed: window.APP_CONFIG.DEFAULT_SHOW_API_LED,
                 language: window.APP_CONFIG.DEFAULT_LANGUAGE,
-                boardSource: "carrier"
+                boardSource: "carrier",
+                rfiTheme: false
             };
             STATE.refreshCountdown = TIMER_LIMITS.autoLive.defaultSec;
             STATE.boardLive.intervalSec = TIMER_LIMITS.boardLive.defaultSec;
@@ -2095,6 +2161,20 @@
                     ? "px-2 py-0.5 rounded text-[10px] font-extrabold uppercase bg-amber-400 text-slate-950 border border-amber-300 hover:bg-amber-300 cursor-pointer transition"
                     : "px-2 py-0.5 rounded text-[10px] font-extrabold uppercase bg-vt-red text-white border border-red-400/50 hover:bg-vt-darkred cursor-pointer transition";
             }
+
+            // Tema monitor RFI: applica la classe solo se sorgente RFI e opzione attiva
+            const useRfiTheme = isRfi && Boolean(STATE.settings.rfiTheme);
+            const boardContainer = document.getElementById("view-board")?.querySelector(".bg-vt-navy.rounded-2xl");
+            if (boardContainer) {
+                boardContainer.classList.toggle("rfi-monitor-theme", useRfiTheme);
+            }
+            const tbody = document.getElementById("boardTableBody");
+            if (tbody) {
+                tbody.classList.toggle("rfi-monitor-body", useRfiTheme);
+            }
+            if (STATE.board?.trains?.length) {
+                renderBoardTable();
+            }
         }
 
         const RFI_PLACE_CACHE = {};
@@ -2357,6 +2437,24 @@
             return true;
         }
 
+        function isRfiMonitorThemeActive() {
+            return STATE.settings.boardSource === "rfi" && Boolean(STATE.settings.rfiTheme);
+        }
+
+        function getRfiOperatorBadge(item) {
+            const raw = String(item.categoriaDescrizione || item.compNumeroTreno || "").toUpperCase();
+            if (item.categoria === "ITV" || raw.includes("ITALO") || raw.includes("NTV")) {
+                return `<span class="rfi-op-pill is-italo">.italo</span>`;
+            }
+            if (raw.includes("TRENORD")) {
+                return `<span class="rfi-op-pill is-trenord">TRENORD</span>`;
+            }
+            if (raw.includes("FRECCIAROSSA") || item.categoria === "FR") {
+                return `<span class="rfi-op-pill">FRECCIAROSSA</span>`;
+            }
+            return `<span class="rfi-op-pill">TRENITALIA</span>`;
+        }
+
         function renderBoardTable() {
             const tbody = document.getElementById("boardTableBody");
             const filter = document.getElementById("boardQuickFilter").value.trim().toUpperCase();
@@ -2379,6 +2477,7 @@
             }
 
             window._boardRows = filtered;
+            const useRfiTheme = isRfiMonitorThemeActive();
             tbody.innerHTML = filtered.map((item, idx) => {
                 const cat = resolveTrainCategory(item);
                 const catStyle = getCategoryStyle(cat);
@@ -2386,6 +2485,35 @@
                 const ts = isDep ? item.orarioPartenza : item.orarioArrivo;
                 const timeStr = ts ? new Date(ts).toTimeString().slice(0, 5) : "--:--";
                 const delay = Number(item.ritardo || 0);
+
+                if (useRfiTheme) {
+                    const rfiCat = item.categoria === "ITV" ? "AV" : (item.categoria === "REG" ? "RE" : cat);
+                    const dotHtml = item.inPartenza
+                        ? `<span class="inline-flex items-center justify-center w-5 h-5 rounded bg-black/25 text-amber-300">●</span>`
+                        : (item.inArrivo
+                            ? `<span class="inline-flex items-center justify-center w-5 h-5 rounded bg-black/25 text-emerald-400">●</span>`
+                            : `<span class="text-xs opacity-60">${delay > 0 ? `+${delay}'` : ""}</span>`);
+
+                    const progBin = (isDep ? item.binarioProgrammatoPartenzaDescrizione : item.binarioProgrammatoArrivoDescrizione) || "";
+                    const effBin  = (isDep ? item.binarioEffettivoPartenzaDescrizione : item.binarioEffettivoArrivoDescrizione) || "";
+
+                    return `
+                        <tr onclick="openTrainFromBoardRow(${idx})" class="cursor-pointer transition">
+                            <td class="py-2.5 px-4 sm:px-6 whitespace-nowrap">
+                                <div class="inline-flex items-center gap-2.5">
+                                    ${getRfiOperatorBadge(item)}
+                                    <span class="font-extrabold text-xs tracking-wider opacity-90">${escapeHtml(rfiCat)}</span>
+                                    <span class="font-extrabold text-sm">${escapeHtml(String(item.numeroTreno))}</span>
+                                </div>
+                            </td>
+                            <td class="py-2.5 px-4 font-extrabold uppercase tracking-wide">${escapeHtml(place)}</td>
+                            <td class="py-2.5 px-3 text-center font-extrabold">${timeStr}</td>
+                            <td class="py-2.5 px-3 text-center text-xs font-bold">${delay > 0 ? `+${delay}` : ""}</td>
+                            <td class="py-2.5 px-3 text-center font-extrabold">${escapeHtml(effBin || progBin || "")}</td>
+                            <td class="py-2.5 px-4 sm:px-6 text-right">${dotHtml}</td>
+                        </tr>
+                    `;
+                }
 
                 // Flag soppressione / fermata extra anche sul tabellone
                 const { isTrainCanceled, suppressedStops } = inspectTrainChanges(item);
