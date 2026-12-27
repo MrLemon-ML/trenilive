@@ -232,6 +232,24 @@
             --livery-stripe: #e11d48;
             border-color: #cbd5e1;
         }
+
+        /* z-index hierarchy: drawer/backdrop above dropdowns, modali sopra tutto */
+        #sideDrawerBackdrop {
+            z-index: 60;
+        }
+        #sideDrawer {
+            z-index: 70;
+        }
+        #trainModal,
+        #multiTrainModal {
+            z-index: 80;
+        }
+        #trainAutocompleteDropdown,
+        #boardStationDropdown,
+        #routeFromDropdown,
+        #routeToDropdown {
+            z-index: 40;
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-vt-red selection:text-white">
@@ -1400,6 +1418,7 @@
         // 3. NAVIGAZIONE MENU HAMBURGER (3 LINEETTE)
         // =====================================================================
         function toggleSideDrawer() {
+            closeTrainAutocomplete();
             const drawer = document.getElementById("sideDrawer");
             const backdrop = document.getElementById("sideDrawerBackdrop");
             const isClosed = drawer.classList.contains("-translate-x-full");
@@ -1417,6 +1436,7 @@
         }
 
         function navigateSection(secName) {
+            closeTrainAutocomplete();
             STATE.currentSection = secName;
             closeSideDrawer();
 
@@ -1929,27 +1949,43 @@
             }).filter(x => x.number && x.originCode && x.departureTimestamp);
         }
 
+        function closeTrainAutocomplete() {
+            const dropdown = document.getElementById("trainAutocompleteDropdown");
+            if (dropdown) dropdown.classList.add("hidden");
+        }
+
         function setupTrainAutocomplete() {
             const input = document.getElementById("trainNumberInput");
             const dropdown = document.getElementById("trainAutocompleteDropdown");
+            if (!input || !dropdown) return;
             let timer = null;
 
             input.addEventListener("input", () => {
                 const q = input.value.trim();
                 clearTimeout(timer);
-                if (!q) { dropdown.classList.add("hidden"); return; }
+                if (!q) {
+                    dropdown.classList.add("hidden");
+                    return;
+                }
 
                 timer = setTimeout(async () => {
+                    const drawerOpen = !document.getElementById("sideDrawer")?.classList.contains("-translate-x-full");
+                    if (drawerOpen) {
+                        dropdown.classList.add("hidden");
+                        return;
+                    }
+
                     const res = await callApi(`cercaNumeroTrenoTrenoAutocomplete/${encodeURIComponent(q)}`);
                     if (!res.ok) return;
                     const matches = parseTrainMatches(res.data);
+
                     if (!matches.length) {
                         dropdown.innerHTML = `<div class="px-4 py-3 text-xs text-slate-500">Nessun treno trovato</div>`;
                     } else {
                         dropdown.innerHTML = matches.map((m, idx) => `
                             <div data-idx="${idx}" class="tr-ac-row px-4 py-2.5 hover:bg-slate-100 cursor-pointer flex items-center justify-between text-xs">
-                                <span class="font-bold text-slate-800">${escapeHtml(m.label)}</span>
-                                <span class="font-mono text-[11px] text-slate-500">${escapeHtml(m.originCode)}</span>
+                                <span class="font-bold text-slate-800 truncate">${escapeHtml(m.label)}</span>
+                                <span class="font-mono text-[11px] text-slate-500 shrink-0">${escapeHtml(m.originCode)}</span>
                             </div>
                         `).join("");
                         dropdown.querySelectorAll(".tr-ac-row").forEach(r => {
@@ -1964,6 +2000,16 @@
                     }
                     dropdown.classList.remove("hidden");
                 }, 200);
+            });
+
+            document.addEventListener("click", (e) => {
+                if (!input.contains(e.target) && !dropdown.contains(e.target)) {
+                    dropdown.classList.add("hidden");
+                }
+            });
+
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape") dropdown.classList.add("hidden");
             });
         }
 

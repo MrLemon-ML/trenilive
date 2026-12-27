@@ -155,3 +155,7 @@ VIAGGIATRENO LIVE - LOG DI SVILUPPO E ARCHITETTURA
 
 [2026-12-27] Etichette stato fermate nel dettaglio treno:
 - Sostituiti i badge "In arrivo" e "In partenza" delle fermate non ancora effettuate con "Non arrivato" e "Non partito".
+
+[2026-12-27] Fix sovrapposizione tendina Numero Treno:
+- Alzato lo z-index di backdrop/drawer/modali rispetto ai dropdown di ricerca.
+- Aggiunta chiusura automatica di #trainAutocompleteDropdown su click esterno, Esc e apertura del menu laterale.
