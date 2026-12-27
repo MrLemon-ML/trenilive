@@ -167,3 +167,6 @@ VIAGGIATRENO LIVE - LOG DI SVILUPPO E ARCHITETTURA
 
 [2026-12-27] Loghi vettoriali operatore nel tema monitor RFI:
 - Sostituiti i badge squadrati .rfi-op-pill con SVG inline (Italo, Trenord, Trenitalia Tper, Frecciarossa, Intercity/Notte, Regionale, Trenitalia).
+
+[2026-12-27] Contrasto loghi RFI su righe scure:
+- Sostituiti i colori fissi negli SVG dei loghi operatore con variabili CSS (--rfi-*) differenziate tra righe dispari scure e righe pari ambra.

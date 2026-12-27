@@ -284,7 +284,35 @@
             height: 24px;
             flex: 0 0 108px;
             overflow: hidden;
+            --rfi-ink: #e2e8f0;
+            --rfi-sub: #cbd5e1;
+            --rfi-red: #f87171;
+            --rfi-green: #4ade80;
+            --rfi-lime: #a3e635;
+            --rfi-blue: #38bdf8;
+            --rfi-italo: #fb7185;
         }
+
+        .rfi-monitor-theme tbody.rfi-monitor-body > tr:nth-child(odd) .rfi-logo-wrap {
+            --rfi-ink: #f1f5f9;
+            --rfi-sub: #cbd5e1;
+            --rfi-red: #f87171;
+            --rfi-green: #4ade80;
+            --rfi-lime: #bef264;
+            --rfi-blue: #38bdf8;
+            --rfi-italo: #fda4af;
+        }
+
+        .rfi-monitor-theme tbody.rfi-monitor-body > tr:nth-child(even) .rfi-logo-wrap {
+            --rfi-ink: #1e293b;
+            --rfi-sub: #334155;
+            --rfi-red: #b91c1c;
+            --rfi-green: #15803d;
+            --rfi-lime: #3f6212;
+            --rfi-blue: #0369a1;
+            --rfi-italo: #be123c;
+        }
+
         .rfi-monitor-theme .rfi-logo-svg {
             display: block;
             width: 100%;
@@ -2439,8 +2467,8 @@
                 return `
             <span class="rfi-logo-wrap" title="Italo">
                 <svg class="rfi-logo-svg" viewBox="0 0 120 26" aria-label="Italo">
-                    <circle cx="10" cy="18" r="3" fill="#d9262e"/>
-                    <text x="18" y="20" fill="#d9262e" font-family="Inter,system-ui,sans-serif" font-size="18" font-weight="900" font-style="italic" letter-spacing="-0.6">italo</text>
+                    <circle cx="10" cy="18" r="3" fill="var(--rfi-italo)"/>
+                    <text x="18" y="20" fill="var(--rfi-italo)" font-family="Inter,system-ui,sans-serif" font-size="18" font-weight="900" font-style="italic" letter-spacing="-0.6">italo</text>
                 </svg>
             </span>`;
             }
@@ -2449,8 +2477,8 @@
                 return `
             <span class="rfi-logo-wrap" title="Trenord">
                 <svg class="rfi-logo-svg" viewBox="0 0 120 26" aria-label="Trenord">
-                    <path d="M4 11h14l-3 4H7z" fill="#3f6212"/>
-                    <text x="21" y="18" fill="#3f6212" font-family="Inter,system-ui,sans-serif" font-size="12.5" font-weight="900" letter-spacing="0.4">TRENORD</text>
+                    <path d="M4 11h14l-3 4H7z" fill="var(--rfi-lime)"/>
+                    <text x="21" y="18" fill="var(--rfi-lime)" font-family="Inter,system-ui,sans-serif" font-size="12.5" font-weight="900" letter-spacing="0.4">TRENORD</text>
                 </svg>
             </span>`;
             }
@@ -2459,9 +2487,9 @@
                 return `
             <span class="rfi-logo-wrap" title="Trenitalia Tper">
                 <svg class="rfi-logo-svg" viewBox="0 0 120 26" aria-label="Trenitalia Tper">
-                    <path d="M3 16l8-8h10l-8 8z" fill="#b91c1c"/>
-                    <text x="24" y="14" fill="#334155" font-family="Inter,system-ui,sans-serif" font-size="8.5" font-weight="800">TRENITALIA</text>
-                    <text x="24" y="22.5" fill="#b91c1c" font-family="Inter,system-ui,sans-serif" font-size="8.5" font-weight="900">TPER</text>
+                    <path d="M3 16l8-8h10l-8 8z" fill="var(--rfi-red)"/>
+                    <text x="24" y="14" fill="var(--rfi-ink)" font-family="Inter,system-ui,sans-serif" font-size="8.5" font-weight="800">TRENITALIA</text>
+                    <text x="24" y="22.5" fill="var(--rfi-red)" font-family="Inter,system-ui,sans-serif" font-size="8.5" font-weight="900">TPER</text>
                 </svg>
             </span>`;
             }
@@ -2470,8 +2498,8 @@
                 return `
             <span class="rfi-logo-wrap" title="Frecciarossa">
                 <svg class="rfi-logo-svg" viewBox="0 0 120 26" aria-label="Frecciarossa">
-                    <path d="M2 17h14l5-6h-9z" fill="#b91c1c"/>
-                    <text x="22" y="18" fill="#475569" font-family="Inter,system-ui,sans-serif" font-size="10.5" font-weight="900" font-style="italic" letter-spacing="0.4">FRECCIAROSSA</text>
+                    <path d="M2 17h14l5-6h-9z" fill="var(--rfi-red)"/>
+                    <text x="22" y="18" fill="var(--rfi-ink)" font-family="Inter,system-ui,sans-serif" font-size="10.5" font-weight="900" font-style="italic" letter-spacing="0.4">FRECCIAROSSA</text>
                 </svg>
             </span>`;
             }
@@ -2480,8 +2508,8 @@
                 return `
             <span class="rfi-logo-wrap" title="Intercity Notte">
                 <svg class="rfi-logo-svg" viewBox="0 0 120 26" aria-label="Intercity Notte">
-                    <text x="2" y="12" fill="#334155" font-family="Inter,system-ui,sans-serif" font-size="9.5" font-weight="800">intercity</text>
-                    <text x="2" y="22" fill="#0284c7" font-family="Inter,system-ui,sans-serif" font-size="8.5" font-weight="800">notte</text>
+                    <text x="2" y="12" fill="var(--rfi-ink)" font-family="Inter,system-ui,sans-serif" font-size="9.5" font-weight="800">intercity</text>
+                    <text x="2" y="22" fill="var(--rfi-blue)" font-family="Inter,system-ui,sans-serif" font-size="8.5" font-weight="800">notte</text>
                 </svg>
             </span>`;
             }
@@ -2490,7 +2518,7 @@
                 return `
             <span class="rfi-logo-wrap" title="Intercity">
                 <svg class="rfi-logo-svg" viewBox="0 0 120 26" aria-label="Intercity">
-                    <text x="2" y="18" fill="#0284c7" font-family="Inter,system-ui,sans-serif" font-size="13.5" font-weight="800" letter-spacing="-0.3">intercity</text>
+                    <text x="2" y="18" fill="var(--rfi-blue)" font-family="Inter,system-ui,sans-serif" font-size="13.5" font-weight="800" letter-spacing="-0.3">intercity</text>
                 </svg>
             </span>`;
             }
@@ -2499,8 +2527,8 @@
                 return `
             <span class="rfi-logo-wrap" title="Regionale">
                 <svg class="rfi-logo-svg" viewBox="0 0 120 26" aria-label="Regionale">
-                    <text x="2" y="18" fill="#15803d" font-family="Inter,system-ui,sans-serif" font-size="12.5" font-weight="800">Regionale</text>
-                    <path d="M77 12l5 4-5 4" fill="none" stroke="#16a34a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <text x="2" y="18" fill="var(--rfi-green)" font-family="Inter,system-ui,sans-serif" font-size="12.5" font-weight="800">Regionale</text>
+                    <path d="M77 12l5 4-5 4" fill="none" stroke="var(--rfi-green)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
             </span>`;
             }
@@ -2508,8 +2536,8 @@
             return `
         <span class="rfi-logo-wrap" title="Trenitalia">
             <svg class="rfi-logo-svg" viewBox="0 0 120 26" aria-label="Trenitalia">
-                <path d="M3 16l8-8h10l-8 8z" fill="#dc2626"/>
-                <text x="24" y="18" fill="#334155" font-family="Inter,system-ui,sans-serif" font-size="10.5" font-weight="900">TRENITALIA</text>
+                <path d="M3 16l8-8h10l-8 8z" fill="var(--rfi-red)"/>
+                <text x="24" y="18" fill="var(--rfi-ink)" font-family="Inter,system-ui,sans-serif" font-size="10.5" font-weight="900">TRENITALIA</text>
             </svg>
         </span>`;
         }
