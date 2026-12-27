@@ -98,6 +98,151 @@
                 overflow-wrap: anywhere;
             }
         }
+
+        /* ===== Legenda convoglio Freccia: diagramma realistico ===== */
+        .train-track-wrapper {
+            position: relative;
+            overflow-x: auto;
+            padding: 16px 12px 22px;
+            background: linear-gradient(180deg, rgba(15, 23, 42, 0.4) 0%, rgba(15, 23, 42, 0.85) 88%, #334155 89%, #0f172a 94%);
+            border-radius: 14px;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        .train-track-wrapper::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 10px;
+            height: 3px;
+            background: repeating-linear-gradient(90deg, #64748b 0 14px, transparent 14px 22px);
+            opacity: 0.6;
+        }
+        .train-consist {
+            display: inline-flex;
+            align-items: flex-end;
+            gap: 3px;
+            min-width: max-content;
+            padding-bottom: 4px;
+        }
+        .coach-coupler {
+            width: 4px;
+            height: 34px;
+            background: #1e293b;
+            border-top: 2px solid #475569;
+            border-bottom: 2px solid #475569;
+            margin-bottom: 6px;
+            border-radius: 1px;
+        }
+        .rail-car {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            width: 68px;
+            height: 46px;
+            padding: 4px 6px 5px;
+            border-radius: 6px 6px 3px 3px;
+            border: 1.5px solid rgba(255, 255, 255, 0.22);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+            margin-bottom: 6px;
+            transition: transform 0.15s ease;
+        }
+        .rail-car:hover {
+            transform: translateY(-2px);
+        }
+        .rail-car::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            border-radius: 4px 4px 0 0;
+            background: var(--livery-stripe, #dc2626);
+        }
+        .rail-car::after {
+            content: "";
+            position: absolute;
+            bottom: -6px;
+            left: 10px;
+            right: 10px;
+            height: 6px;
+            background:
+                radial-gradient(circle at 6px 3px, #94a3b8 2.5px, #1e293b 3px, transparent 3.5px),
+                radial-gradient(circle at 16px 3px, #94a3b8 2.5px, #1e293b 3px, transparent 3.5px),
+                radial-gradient(circle at calc(100% - 16px) 3px, #94a3b8 2.5px, #1e293b 3px, transparent 3.5px),
+                radial-gradient(circle at calc(100% - 6px) 3px, #94a3b8 2.5px, #1e293b 3px, transparent 3.5px);
+        }
+        .rail-car.nose-head {
+            width: 78px;
+            border-top-left-radius: 26px 34px;
+            border-bottom-left-radius: 8px;
+            padding-left: 12px;
+        }
+        .rail-car.nose-head::before {
+            border-top-left-radius: 24px 32px;
+        }
+        .rail-car.nose-tail {
+            width: 78px;
+            border-top-right-radius: 26px 34px;
+            border-bottom-right-radius: 8px;
+            padding-right: 12px;
+        }
+        .rail-car.nose-tail::before {
+            border-top-right-radius: 24px 32px;
+        }
+        .rail-car.is-loco {
+            background: linear-gradient(135deg, #991b1b 0%, #450a0a 100%);
+            border-color: #f87171;
+            color: #fecaca;
+        }
+        .coach-windows {
+            display: flex;
+            justify-content: space-between;
+            gap: 3px;
+            margin-top: 4px;
+        }
+        .coach-windows span {
+            flex: 1;
+            height: 9px;
+            background: rgba(224, 242, 254, 0.85);
+            border-radius: 2px;
+            box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.6);
+        }
+        .rail-car.is-loco .coach-windows span {
+            background: rgba(56, 189, 248, 0.45);
+        }
+        .lvl-exec {
+            background: linear-gradient(180deg, #78350f 0%, #451a03 100%);
+            border-color: #fbbf24;
+            --livery-stripe: #fbbf24;
+        }
+        .lvl-bus {
+            background: linear-gradient(180deg, #1e3a8a 0%, #172554 100%);
+            border-color: #60a5fa;
+            --livery-stripe: #dc2626;
+        }
+        .lvl-prem {
+            background: linear-gradient(180deg, #581c87 0%, #3b0764 100%);
+            border-color: #c084fc;
+            --livery-stripe: #dc2626;
+        }
+        .lvl-std {
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            border-color: #94a3b8;
+            --livery-stripe: #dc2626;
+        }
+        .lvl-1cl {
+            background: linear-gradient(180deg, #065f46 0%, #022c22 100%);
+            border-color: #34d399;
+            --livery-stripe: #e11d48;
+        }
+        .lvl-2cl {
+            background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+            border-color: #cbd5e1;
+            --livery-stripe: #e11d48;
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-vt-red selection:text-white">
@@ -650,6 +795,112 @@
                         <div id="legendCategoriesGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5"></div>
                     </div>
 
+                    <!-- 3b. Diagramma interattivo convogli Freccia -->
+                    <section id="legendFrecceSection" class="rounded-2xl border border-slate-700/80 bg-slate-900/80 p-4 space-y-4 md:col-span-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-base font-bold text-white">Composizione &amp; Numerazione Frecce</h3>
+                                <p class="text-xs text-slate-400">Seleziona il modello di convoglio per visualizzare motrici, carrozze e posizione Executive / Bistrò</p>
+                            </div>
+                            <span id="legendModelBadge" class="rounded-full bg-red-500/20 border border-red-500/40 px-3 py-1 text-xs font-semibold text-red-200">
+                                ETR 500 · 11 Carrozze + 2 Motrici
+                            </span>
+                        </div>
+
+                        <div id="frecciaModelTabs" class="flex flex-wrap gap-1.5">
+                            <button type="button" data-model="ETR500" class="freccia-tab active rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white cursor-pointer">
+                                FR ETR 500 (11)
+                            </button>
+                            <button type="button" data-model="ETR1000" class="freccia-tab rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-700 cursor-pointer">
+                                FR 1000 / ETR 400 (8)
+                            </button>
+                            <button type="button" data-model="ETR600" class="freccia-tab rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-700 cursor-pointer">
+                                FR ETR 600 (7)
+                            </button>
+                            <button type="button" data-model="ETR700" class="freccia-tab rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-700 cursor-pointer">
+                                FR ETR 700 (8)
+                            </button>
+                            <button type="button" data-model="ETR485" class="freccia-tab rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:bg-slate-700 cursor-pointer">
+                                FA / FB ETR 485 (9)
+                            </button>
+                        </div>
+
+                        <div class="flex items-center justify-between text-[11px] font-semibold text-slate-400 px-1">
+                            <span>◀ TESTA CONVOGLIO (Partenza numerazione da 1)</span>
+                            <span>CODA CONVOGLIO ▶</span>
+                        </div>
+
+                        <div class="train-track-wrapper">
+                            <div id="visualTrainConsist" class="train-consist"></div>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                            <div class="flex items-center gap-2 rounded-lg bg-slate-800/70 px-2.5 py-1.5">
+                                <span class="h-3 w-3 rounded-sm bg-amber-400 shrink-0"></span>
+                                <span class="text-slate-200">Executive (Carrozza 1)</span>
+                            </div>
+                            <div class="flex items-center gap-2 rounded-lg bg-slate-800/70 px-2.5 py-1.5">
+                                <span class="h-3 w-3 rounded-sm bg-blue-500 shrink-0"></span>
+                                <span class="text-slate-200">Business / 1ª Classe</span>
+                            </div>
+                            <div class="flex items-center gap-2 rounded-lg bg-slate-800/70 px-2.5 py-1.5">
+                                <span class="h-3 w-3 rounded-sm bg-purple-500 shrink-0"></span>
+                                <span class="text-slate-200">Premium / Bar-Bistrò</span>
+                            </div>
+                            <div class="flex items-center gap-2 rounded-lg bg-slate-800/70 px-2.5 py-1.5">
+                                <span class="h-3 w-3 rounded-sm bg-slate-500 shrink-0"></span>
+                                <span class="text-slate-200">Standard / 2ª Classe</span>
+                            </div>
+                        </div>
+
+                        <p id="legendModelNote" class="rounded-xl bg-slate-800/60 border border-slate-700/60 p-3 text-xs text-slate-300 leading-relaxed"></p>
+
+                        <div class="overflow-x-auto rounded-xl border border-slate-700/70">
+                            <table class="w-full text-left text-xs text-slate-300">
+                                <thead class="bg-slate-800/90 text-[11px] uppercase text-slate-400">
+                                    <tr>
+                                        <th class="px-3 py-2">Categoria</th>
+                                        <th class="px-3 py-2">Modello</th>
+                                        <th class="px-3 py-2">Carrozze</th>
+                                        <th class="px-3 py-2">Ripartizione</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-800 bg-slate-900/50">
+                                    <tr>
+                                        <td class="px-3 py-2 font-semibold text-red-400">Frecciarossa</td>
+                                        <td class="px-3 py-2 font-medium text-white">ETR 400 / 410 (FR 1000)</td>
+                                        <td class="px-3 py-2">8 (16 doppia)</td>
+                                        <td class="px-3 py-2">1: Executive · 2–3: Business · 4: Premium + Bistrò · 5–8: Standard</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-3 py-2 font-semibold text-red-400">Frecciarossa</td>
+                                        <td class="px-3 py-2 font-medium text-white">ETR 500</td>
+                                        <td class="px-3 py-2">11 (+2 motrici)</td>
+                                        <td class="px-3 py-2">1: Executive · 2–4: Business · 5: Business + Bistrò · 6: Premium · 7–11: Standard</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-3 py-2 font-semibold text-red-400">Frecciarossa</td>
+                                        <td class="px-3 py-2 font-medium text-white">ETR 600 (ex FA)</td>
+                                        <td class="px-3 py-2">7</td>
+                                        <td class="px-3 py-2">1–2: Business · 3: Premium + Bistrò · 4–7: Standard (no Executive)</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-3 py-2 font-semibold text-red-400">Frecciarossa</td>
+                                        <td class="px-3 py-2 font-medium text-white">ETR 700 (ex FA)</td>
+                                        <td class="px-3 py-2">8</td>
+                                        <td class="px-3 py-2">1–3: Business · 4: Premium + Bistrò · 5–8: Standard (no Executive)</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-3 py-2 font-semibold text-slate-200">Frecciargento / Bianca</td>
+                                        <td class="px-3 py-2 font-medium text-white">ETR 485</td>
+                                        <td class="px-3 py-2">9</td>
+                                        <td class="px-3 py-2">1–3: 1ª Classe · 4: Bar / Ristorante · 5–9: 2ª Classe</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
                     <!-- 4. Countdown & Rilevamento -->
                     <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 md:col-span-2 text-xs text-slate-700">
                         <h3 class="font-extrabold text-sm text-slate-900 flex items-center gap-2">
@@ -909,6 +1160,10 @@
             await applyLanguage(STATE.settings.language);
             populateLanguageDropdown();
             populateLegendCategories();
+            renderFrecciaLegend("ETR500");
+            document.querySelectorAll("#frecciaModelTabs .freccia-tab").forEach(btn => {
+                btn.addEventListener("click", () => renderFrecciaLegend(btn.dataset.model));
+            });
             initRegionsFilters();
             loadHistory();
             initDateTimeFields();
@@ -1949,7 +2204,7 @@
                     const json = await resp.json();
                     if (reqSeq !== STATE.board._reqSeq) return;
                     if (!resp.ok || !json.ok || !Array.isArray(json.rows)) {
-                        handleRfiError(`<tr><td colspan="6" class="py-10 text-center text-slate-400">Nessun dato disponibile dal monitor RFI per questa stazione. Verifica <code class="text-amber-300">node server.js</code>.</td></tr>`);
+                        handleRfiError(`<tr><td colspan="6" class="py-10 text-center text-slate-400">Nessun dato disponibile dal monitor RFI per questa stazione. Verifica se le API sono <code class="text-amber-300">ONLINE</code>.</td></tr>`);
                         return;
                     }
                     STATE.board.trains = json.rows.map(r => normalizeRfiRow(r, isArrivals));
@@ -1970,7 +2225,7 @@
 
             if (reqSeq !== STATE.board._reqSeq) return;
             if (!res.ok || !Array.isArray(res.data)) {
-                tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400">Nessun dato disponibile o proxy non raggiungibile. Verifica <code class="text-amber-300">node server.js</code>.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400">Nessun dato disponibile o proxy non raggiungibile. Verifica se le API sono <code class="text-amber-300">ONLINE</code>.</td></tr>`;
                 return;
             }
 
@@ -2814,8 +3069,108 @@
             }
         }
 
+        /**
+         * Rileva la composizione carrozze e la posizione dell'Executive (Frecce).
+         * Usa il campo carrozze se presente nel payload; altrimenti applica una
+         * convenzione esplicita (1 = testa, 11 = coda), marcata come stima.
+         */
+        function detectCoachLayout(train, catOverride) {
+            const category = String(catOverride || (train && (train.categoria || train.tipoTreno)) || "").toUpperCase();
+            const isFreccia = /^(FR|FA|FB|FRECCIAROSSA|FRECCIARGENTO|FRECCIABIANCA)/.test(category);
+            const isFrecciarossa = /^(FRECCIAROSSA|FR)(?![A-Z])/.test(category);
+
+            const rawCoaches = Array.isArray(train && train.carrozze) ? train.carrozze : [];
+            const normalized = rawCoaches.map((c, idx) => {
+                if (typeof c === "number" || typeof c === "string") {
+                    const num = Number(c);
+                    return { num: Number.isFinite(num) ? num : idx + 1, level: "" };
+                }
+                const num = Number(c && (c.numero ?? c.num ?? (idx + 1)));
+                return {
+                    num: Number.isFinite(num) ? num : idx + 1,
+                    level: String((c && (c.livello || c.classe || c.servizio)) || "").toUpperCase()
+                };
+            });
+
+            if (!isFreccia && normalized.length === 0) {
+                return { applicable: false };
+            }
+
+            const totalCoaches = normalized.length > 0 ? normalized.length : (isFrecciarossa ? 11 : 9);
+            const sortedNums = normalized.map(x => x.num).sort((a, b) => a - b);
+            const minCoach = sortedNums.length ? sortedNums[0] : 1;
+            const maxCoach = sortedNums.length ? sortedNums[sortedNums.length - 1] : totalCoaches;
+
+            const executiveCoaches = normalized.filter(x => x.level.includes("EXEC")).map(x => x.num);
+            // Executive solo sui Frecciarossa da 8, 11 o 16 carrozze (ETR 1000 / ETR 500, anche in doppia).
+            // FA/FB (ETR 485, 600, 700) e Frecciarossa a 7 carrozze non hanno il livello Executive.
+            const hasExecutive = executiveCoaches.length > 0 ||
+                (isFrecciarossa && (totalCoaches === 8 || totalCoaches === 11 || totalCoaches === 16));
+            const execNum = hasExecutive
+                ? (executiveCoaches.length ? executiveCoaches[0] : minCoach)
+                : null;
+
+            let positionLabel = "Posizione non disponibile";
+            let isEstimate = true;
+
+            if (hasExecutive) {
+                if (execNum === minCoach) {
+                    positionLabel = `Executive in testa (carrozza ${execNum})`;
+                } else if (execNum === maxCoach) {
+                    positionLabel = `Executive in coda (carrozza ${execNum})`;
+                } else {
+                    positionLabel = `Executive centrale (carrozza ${execNum})`;
+                }
+                isEstimate = executiveCoaches.length === 0;
+            } else {
+                positionLabel = isFrecciarossa
+                    ? "Convoglio senza Executive (Business dalla carrozza 1)"
+                    : "Convoglio senza Executive (1ª Classe dalla carrozza 1)";
+                isEstimate = true;
+            }
+
+            return {
+                applicable: true,
+                totalCoaches,
+                minCoach,
+                maxCoach,
+                execNum,
+                hasExecutive,
+                positionLabel,
+                isEstimate,
+                coaches: normalized.length > 0
+                    ? normalized
+                    : Array.from({ length: 11 }, (_, i) => ({
+                        num: i + 1,
+                        level: i === 0 ? "EXECUTIVE" : i <= 3 ? "BUSINESS" : i <= 9 ? "STANDARD" : "PREMIUM"
+                    }))
+            };
+        }
+
+        function buildCoachInfoHtml(train, catOverride) {
+            const info = detectCoachLayout(train, catOverride);
+            if (!info.applicable) return "";
+
+            const detailText = !info.hasExecutive
+                ? `Numerazione rilevata: ${info.minCoach}\u2013${info.maxCoach} (${info.totalCoaches} carrozze). Convoglio senza livello Executive: stima/convenzione basata sul tipo di treno, il feed non indica il modello reale.`
+                : (info.isEstimate
+                    ? `Numerazione rilevata: ${info.minCoach}\u2013${info.maxCoach} (${info.totalCoaches} carrozze). Orientamento indicativo, stima/convenzione: il feed non sempre distingue testa/coda reale.`
+                    : `Numerazione rilevata: ${info.minCoach}\u2013${info.maxCoach} (${info.totalCoaches} carrozze).`);
+
+            return `
+                <div id="trainCoachInfo" class="rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2.5 text-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-extrabold text-slate-900">Composizione &amp; carrozze</span>
+                        <span id="trainCoachBadge" class="rounded-md bg-amber-500/20 px-2 py-0.5 text-xs font-bold text-amber-800">${escapeHtml(info.positionLabel)}${info.isEstimate ? " · stima" : ""}</span>
+                    </div>
+                    <p id="trainCoachDetail" class="mt-1 text-xs text-slate-600">${escapeHtml(detailText)}</p>
+                </div>
+            `;
+        }
+
         function renderTrainModalContent(td) {
             const cat = resolveTrainCategory(td);
+            const coachInfoHtml = buildCoachInfoHtml(td, cat);
             const catStyle = getCategoryStyle(cat);
             const syncEl = document.getElementById("modalLastSyncLabel");
             if (syncEl) syncEl.textContent = `${t("train_last_sync")} ${new Date().toLocaleTimeString("it-IT")}`;
@@ -3005,6 +3360,7 @@
                     ${delayLabel}
                 </div>
                 ${notesHtml}
+                ${coachInfoHtml}
                 ${lastDetectionCardHtml}
                 ${countdownCardHtml}
                 <div class="space-y-2">
@@ -3492,6 +3848,161 @@
         function getCategoryStyle(cat) {
             const map = window.APP_CONFIG.TRAIN_CATEGORIES;
             return map[(cat || "").toUpperCase()] || map.DEFAULT;
+        }
+
+        const FRECCIA_COMPOSITIONS = {
+            ETR500: {
+                badge: "ETR 500 · 11 Carrozze + 2 Motrici E.404",
+                hasSeparateLocos: true,
+                locoLabel: "E.404",
+                note: "L'ETR 500 ha 2 motrici dedicate (E.404) in testa e in coda senza posti passeggeri + 11 carrozze numerate da 1 a 11. L'Executive è nella carrozza 1 (adiacente alla motrice di testa, oppure in coda se il convoglio viaggia invertito). In doppia composizione non è previsto, mentre il FRECCIABistrò è nella carrozza 5.",
+                coaches: [
+                    { num: 1, tag: "EXEC", cls: "lvl-exec" },
+                    { num: 2, tag: "BUS", cls: "lvl-bus" },
+                    { num: 3, tag: "BUS", cls: "lvl-bus" },
+                    { num: 4, tag: "BUS", cls: "lvl-bus" },
+                    { num: 5, tag: "BUS+☕", cls: "lvl-bus" },
+                    { num: 6, tag: "PREM", cls: "lvl-prem" },
+                    { num: 7, tag: "STD", cls: "lvl-std" },
+                    { num: 8, tag: "STD", cls: "lvl-std" },
+                    { num: 9, tag: "STD", cls: "lvl-std" },
+                    { num: 10, tag: "STD", cls: "lvl-std" },
+                    { num: 11, tag: "STD", cls: "lvl-std" }
+                ]
+            },
+            ETR1000: {
+                badge: "FR 1000 (ETR 400/410) · 8 Carrozze (16 in doppia)",
+                hasSeparateLocos: false,
+                note: "Trazione distribuita: non ci sono locomotive separate. Anche le testate aerodinamiche (carrozza 1 e carrozza 8) ospitano posti passeggeri. L'Executive occupa la carrozza 1 di testa (in doppia composizione diventano 1–8 + 11–18).",
+                coaches: [
+                    { num: 1, tag: "EXEC", cls: "lvl-exec" },
+                    { num: 2, tag: "BUS", cls: "lvl-bus" },
+                    { num: 3, tag: "BUS", cls: "lvl-bus" },
+                    { num: 4, tag: "PREM+☕", cls: "lvl-prem" },
+                    { num: 5, tag: "STD", cls: "lvl-std" },
+                    { num: 6, tag: "STD", cls: "lvl-std" },
+                    { num: 7, tag: "STD", cls: "lvl-std" },
+                    { num: 8, tag: "STD", cls: "lvl-std" }
+                ]
+            },
+            ETR600: {
+                badge: "Frecciarossa ETR 600 · 7 Carrozze",
+                hasSeparateLocos: false,
+                note: "Convoglio a trazione distribuita a 7 casse (ex Frecciargento) senza livello Executive: si parte dalla Business nelle carrozze 1–2, Bistrò nella 3 (Premium) e Standard dalla 4 alla 7.",
+                coaches: [
+                    { num: 1, tag: "BUS", cls: "lvl-bus" },
+                    { num: 2, tag: "BUS", cls: "lvl-bus" },
+                    { num: 3, tag: "PREM+☕", cls: "lvl-prem" },
+                    { num: 4, tag: "STD", cls: "lvl-std" },
+                    { num: 5, tag: "STD", cls: "lvl-std" },
+                    { num: 6, tag: "STD", cls: "lvl-std" },
+                    { num: 7, tag: "STD", cls: "lvl-std" }
+                ]
+            },
+            ETR700: {
+                badge: "Frecciarossa ETR 700 · 8 Carrozze",
+                hasSeparateLocos: false,
+                note: "Convoglio a 8 casse senza livello Executive: carrozze 1–3 Business, carrozza 4 Premium con FRECCIABistrò, carrozze 5–8 Standard. Le cabine di guida sono integrate nelle carrozze 1 e 8.",
+                coaches: [
+                    { num: 1, tag: "BUS", cls: "lvl-bus" },
+                    { num: 2, tag: "BUS", cls: "lvl-bus" },
+                    { num: 3, tag: "BUS", cls: "lvl-bus" },
+                    { num: 4, tag: "PREM+☕", cls: "lvl-prem" },
+                    { num: 5, tag: "STD", cls: "lvl-std" },
+                    { num: 6, tag: "STD", cls: "lvl-std" },
+                    { num: 7, tag: "STD", cls: "lvl-std" },
+                    { num: 8, tag: "STD", cls: "lvl-std" }
+                ]
+            },
+            ETR485: {
+                badge: "Frecciargento / Frecciabianca ETR 485 · 9 Carrozze",
+                hasSeparateLocos: false,
+                note: "Configurazione classica a 2 classi (senza Executive): carrozze 1–3 di 1ª Classe, carrozza 4 Bar/Ristorante al centro e carrozze 5–9 di 2ª Classe.",
+                coaches: [
+                    { num: 1, tag: "1ª CL", cls: "lvl-1cl" },
+                    { num: 2, tag: "1ª CL", cls: "lvl-1cl" },
+                    { num: 3, tag: "1ª CL", cls: "lvl-1cl" },
+                    { num: 4, tag: "BAR ☕", cls: "lvl-prem" },
+                    { num: 5, tag: "2ª CL", cls: "lvl-2cl" },
+                    { num: 6, tag: "2ª CL", cls: "lvl-2cl" },
+                    { num: 7, tag: "2ª CL", cls: "lvl-2cl" },
+                    { num: 8, tag: "2ª CL", cls: "lvl-2cl" },
+                    { num: 9, tag: "2ª CL", cls: "lvl-2cl" }
+                ]
+            }
+        };
+
+        function renderFrecciaLegend(modelKey = "ETR500") {
+            const spec = FRECCIA_COMPOSITIONS[modelKey] || FRECCIA_COMPOSITIONS.ETR500;
+            const container = document.getElementById("visualTrainConsist");
+            const badge = document.getElementById("legendModelBadge");
+            const note = document.getElementById("legendModelNote");
+            if (!container) return;
+
+            if (badge) badge.textContent = spec.badge;
+            if (note) note.textContent = spec.note;
+
+            const parts = [];
+
+            if (spec.hasSeparateLocos) {
+                parts.push(`
+                    <div class="rail-car nose-head is-loco" title="Motrice di testa (non numerata)">
+                        <div class="coach-windows"><span></span><span></span></div>
+                        <div class="flex items-center justify-between text-[10px] font-bold leading-none">
+                            <span>MOT</span>
+                            <span>${spec.locoLabel}</span>
+                        </div>
+                    </div>
+                    <div class="coach-coupler"></div>
+                `);
+            }
+
+            spec.coaches.forEach((c, idx) => {
+                const isFirst = idx === 0 && !spec.hasSeparateLocos;
+                const isLast = idx === spec.coaches.length - 1 && !spec.hasSeparateLocos;
+                const noseClass = isFirst ? "nose-head" : isLast ? "nose-tail" : "";
+                const windowsHtml = isFirst || isLast
+                    ? `<div class="coach-windows"><span></span><span></span><span></span></div>`
+                    : `<div class="coach-windows"><span></span><span></span><span></span><span></span></div>`;
+
+                parts.push(`
+                    <div class="rail-car ${noseClass} ${c.cls}" title="Carrozza ${c.num} - ${c.tag}">
+                        ${windowsHtml}
+                        <div class="flex items-center justify-between text-[10px] font-bold text-white leading-none">
+                            <span class="rounded bg-black/40 px-1 py-0.5">${c.num}</span>
+                            <span class="text-[9px] tracking-tight">${c.tag}</span>
+                        </div>
+                    </div>
+                `);
+
+                if (idx < spec.coaches.length - 1) {
+                    parts.push(`<div class="coach-coupler"></div>`);
+                }
+            });
+
+            if (spec.hasSeparateLocos) {
+                parts.push(`
+                    <div class="coach-coupler"></div>
+                    <div class="rail-car nose-tail is-loco" title="Motrice di coda (non numerata)">
+                        <div class="coach-windows"><span></span><span></span></div>
+                        <div class="flex items-center justify-between text-[10px] font-bold leading-none">
+                            <span>${spec.locoLabel}</span>
+                            <span>MOT</span>
+                        </div>
+                    </div>
+                `);
+            }
+
+            container.innerHTML = parts.join("");
+
+            document.querySelectorAll("#frecciaModelTabs .freccia-tab").forEach(btn => {
+                const active = btn.dataset.model === modelKey;
+                btn.classList.toggle("bg-red-600", active);
+                btn.classList.toggle("text-white", active);
+                btn.classList.toggle("bg-slate-800", !active);
+                btn.classList.toggle("text-slate-300", !active);
+                btn.classList.toggle("active", active);
+            });
         }
 
         function populateLegendCategories() {
