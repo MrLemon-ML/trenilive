@@ -170,3 +170,6 @@ VIAGGIATRENO LIVE - LOG DI SVILUPPO E ARCHITETTURA
 
 [2026-12-27] Contrasto loghi RFI su righe scure:
 - Sostituiti i colori fissi negli SVG dei loghi operatore con variabili CSS (--rfi-*) differenziate tra righe dispari scure e righe pari ambra.
+
+[2026-12-27] Loghi RFI per Frecciargento / Frecciabianca e fallback:
+- Documentato il comportamento attuale (fallback TRENITALIA per FA/FB e categorie extra) e aggiunti rami SVG dedicati per Frecciargento e Frecciabianca.

@@ -2504,6 +2504,26 @@
             </span>`;
             }
 
+            if (item.categoria === "FA" || raw.includes("FRECCIARGENTO")) {
+                return `
+            <span class="rfi-logo-wrap" title="Frecciargento">
+                <svg class="rfi-logo-svg" viewBox="0 0 120 26" aria-label="Frecciargento">
+                    <path d="M2 17h14l5-6h-9z" fill="var(--rfi-blue)"/>
+                    <text x="22" y="18" fill="var(--rfi-ink)" font-family="Inter,system-ui,sans-serif" font-size="10" font-weight="900" font-style="italic" letter-spacing="0.3">FRECCIARGENTO</text>
+                </svg>
+            </span>`;
+            }
+
+            if (item.categoria === "FB" || raw.includes("FRECCIABIANCA")) {
+                return `
+            <span class="rfi-logo-wrap" title="Frecciabianca">
+                <svg class="rfi-logo-svg" viewBox="0 0 120 26" aria-label="Frecciabianca">
+                    <path d="M2 17h14l5-6h-9z" fill="var(--rfi-sub)"/>
+                    <text x="22" y="18" fill="var(--rfi-ink)" font-family="Inter,system-ui,sans-serif" font-size="10" font-weight="900" font-style="italic" letter-spacing="0.3">FRECCIABIANCA</text>
+                </svg>
+            </span>`;
+            }
+
             if (item.categoria === "ICN" || raw.includes("NOTTE")) {
                 return `
             <span class="rfi-logo-wrap" title="Intercity Notte">
