@@ -1901,7 +1901,7 @@
          * Autocomplete dedicato alla sorgente attiva:
          * - "rfi": SOLO elenco ufficiale Monitor Arrivi&Partenze Live RFI (placeId reale)
          * - "trenitalia": SOLO ViaggiaTreno autocompletaStazione (codice S0xxxx reale)
-         * - "route": ViaggiaTreno + NTS + locations Trenitalia (per ricerca tratta Da -> A)
+         * - "route": solo ViaggiaTreno (codici S0xxxx reali) per ricerca tratta Da -> A
          */
         async function searchStationsBySource(rawQuery, mode = "trenitalia") {
             const query = String(rawQuery || "").trim();
@@ -1950,49 +1950,42 @@
                     .slice(0, 20);
             }
 
-            // 3) RICERCA TRATTA (Da -> A): mantiene anche NTS e locations Trenitalia
-            const [vtRes, ntsRes, tiRes] = await Promise.all([
-                callApi(`autocompletaStazione/${encodeURIComponent(query)}`, { silentHealth: true }),
-                callApi(`autocompletaStazioneNTS/${encodeURIComponent(query)}`, { silentHealth: true }),
-                fetch(`${getProxyRoot()}/api/trenitalia/locations?name=${encodeURIComponent(query)}`)
-                    .then(r => (r.ok ? r.json() : []))
-                    .catch(() => [])
-            ]);
+            // 3) RICERCA TRATTA (Da -> A): stessa base del tabellone Trenitalia (S\d{5} reali, senza duplicati)
+            const vtRes = await callApi(`autocompletaStazione/${encodeURIComponent(query)}`, { silentHealth: true });
+            if (!vtRes.ok) return [];
 
-            const merged = new Map();
-            const addStation = (name, vtCode, ntsId = "") => {
-                const cleanName = String(name || "").trim();
-                if (!cleanName) return;
-                const key = normalizeStationQuery(cleanName);
-                const prev = merged.get(key) || { name: cleanName, code: "", ntsId: "" };
-                const validVt = /^S\d{5}$/i.test(vtCode) ? vtCode.toUpperCase() : "";
-                merged.set(key, {
-                    name: prev.name || cleanName,
-                    code: validVt || prev.code || (ntsId ? `S${String(ntsId).slice(-5)}` : ""),
-                    ntsId: ntsId || prev.ntsId
-                });
-            };
+            const byCode = new Map();
+            for (const it of parseVtAutocompleteLines(vtRes.data)) {
+                const code = String(it.code || "").trim().toUpperCase();
+                if (!/^S\d{5}$/.test(code)) continue;
+                const name = String(it.name || "").trim();
+                const normName = normalizeStationQuery(name);
+                if (!tokens.every(t => normName.includes(t))) continue;
 
-            if (vtRes.ok) parseVtAutocompleteLines(vtRes.data).forEach(i => addStation(i.name, i.code));
-            if (ntsRes.ok) parseVtAutocompleteLines(ntsRes.data).forEach(i => {
-                const digits = i.code.replace(/\D/g, "");
-                addStation(i.name, digits.length >= 5 ? `S${digits.slice(-5)}` : "", digits);
-            });
-            if (Array.isArray(tiRes)) tiRes.forEach(loc => {
-                const locId = String((loc && loc.id) || "");
-                addStation((loc && (loc.name || loc.label)) || "", locId.length >= 5 ? `S${locId.slice(-5)}` : "", locId);
-            });
+                const digits = code.replace(/\D/g, "");
+                const ntsId = `8300${digits.padStart(5, "0")}`;
 
-            return [...merged.values()]
-                .map(st => {
-                    const normName = normalizeStationQuery(st.name);
-                    if (!tokens.every(t => normName.includes(t))) return null;
-                    const score = normName === normQuery ? 100 : (normName.startsWith(normQuery) ? 70 : 30);
-                    return { ...st, score };
-                })
-                .filter(Boolean)
+                if (!byCode.has(code)) {
+                    const words = normName.split(/\s+/);
+                    let score = 0;
+                    if (normName === normQuery) score += 100;
+                    else if (normName.startsWith(normQuery)) score += 70;
+                    else if (words.some(w => w.startsWith(tokens[0]))) score += 50;
+                    else score += 25;
+
+                    byCode.set(code, {
+                        name,
+                        code,
+                        ntsId,
+                        source: "trenitalia",
+                        score
+                    });
+                }
+            }
+
+            return [...byCode.values()]
                 .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, "it"))
-                .slice(0, 15);
+                .slice(0, 20);
         }
 
         function setupStationAutocomplete(inputId, dropdownId, loaderId, onSelect, getMode = () => "trenitalia") {

@@ -190,3 +190,12 @@ VIAGGIATRENO LIVE - LOG DI SVILUPPO E ARCHITETTURA
 - In server.js, aggiornato GET /api/rfi/places con normalizzazione
   accenti/abbreviazioni (S. -> san), filtro su token intermedi e ordinamento
   per pertinenza.
+
+========================================================================
+[2026-12-29] Allineamento autocomplete Tratta (Da -> A) a ViaggiaTreno:
+- In index.html, semplificato il ramo mode === "route" di
+  searchStationsBySource() per usare solo autocompletaStazione con codici
+  S\d{5} reali (come il tabellone Trenitalia), eliminando duplicati e
+  formattazioni miste provenienti da /api/trenitalia/locations e NTS.
+- Derivato ntsId in modo deterministico dal codice stazione (8300 + 5 cifre)
+  per la risoluzione in executeRouteSearch().
