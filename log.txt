@@ -173,3 +173,20 @@ VIAGGIATRENO LIVE - LOG DI SVILUPPO E ARCHITETTURA
 
 [2026-12-27] Loghi RFI per Frecciargento / Frecciabianca e fallback:
 - Documentato il comportamento attuale (fallback TRENITALIA per FA/FB e categorie extra) e aggiunti rami SVG dedicati per Frecciargento e Frecciabianca.
+
+========================================================================
+[2026-12-29] Separazione sorgenti autocomplete stazioni (Trenitalia vs RFI):
+- Risolta la ricerca manuale di BOLOGNA C.LE/AV che restituiva S99998
+  (tabellone vuoto) anziché S05046 (piazzale AV reale).
+- In index.html, sostituita la ricerca mista del tabellone con
+  searchStationsBySource() e setupStationAutocomplete() a modalità:
+  * boardSource "carrier" (Trenitalia): solo autocompletaStazione con
+    codici S\d{5} reali (esclusi NTS/locations e codici fittizi).
+  * boardSource "rfi": solo elenco ufficiale ElencoLocalita del Monitor
+    Arrivi&Partenze Live RFI con placeId numerico reale.
+  * Tratta (Da -> A): mantenuta la fusione con NTS e locations Trenitalia.
+- Aggiornato setBoardSource() per riallineare codice e nome stazione al
+  cambio sorgente e usato il placeId numerico diretto in executeBoardSearch().
+- In server.js, aggiornato GET /api/rfi/places con normalizzazione
+  accenti/abbreviazioni (S. -> san), filtro su token intermedi e ordinamento
+  per pertinenza.

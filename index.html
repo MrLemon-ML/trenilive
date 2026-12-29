@@ -1265,26 +1265,32 @@
             updateDirectionButtonsUI();
 
             // Attiva autocompletamento su tutti i campi stazione e numero treno
-            setupStationAutocomplete("boardStationInput", "boardStationDropdown", "boardAcLoader", (st) => {
-                STATE.board.stationCode = st.code;
-                STATE.board.stationName = st.name;
-                document.getElementById("boardStationCodeBadge").textContent = st.code;
-                executeBoardSearch(true);
-            });
+            setupStationAutocomplete(
+                "boardStationInput",
+                "boardStationDropdown",
+                "boardAcLoader",
+                (st) => {
+                    STATE.board.stationCode = st.code;
+                    STATE.board.stationName = st.name;
+                    document.getElementById("boardStationCodeBadge").textContent = st.code;
+                    executeBoardSearch(true);
+                },
+                () => (STATE.settings.boardSource === "rfi" ? "rfi" : "trenitalia")
+            );
 
             setupStationAutocomplete("routeFromInput", "routeFromDropdown", null, (st) => {
                 STATE.route.fromCode = st.code;
                 STATE.route.fromName = st.name;
                 STATE.route.fromNtsId = st.ntsId || "";
                 document.getElementById("routeFromCodeBadge").textContent = st.code;
-            });
+            }, () => "route");
 
             setupStationAutocomplete("routeToInput", "routeToDropdown", null, (st) => {
                 STATE.route.toCode = st.code;
                 STATE.route.toName = st.name;
                 STATE.route.toNtsId = st.ntsId || "";
                 document.getElementById("routeToCodeBadge").textContent = st.code;
-            });
+            }, () => "route");
 
             setupTrainAutocomplete();
 
@@ -1892,94 +1898,108 @@
         }
 
         /**
-         * Cerca stazioni combinando ViaggiaTreno + NTS + locations Trenitalia,
-         * includendo sempre le corrispondenze su parole intermedie.
+         * Autocomplete dedicato alla sorgente attiva:
+         * - "rfi": SOLO elenco ufficiale Monitor Arrivi&Partenze Live RFI (placeId reale)
+         * - "trenitalia": SOLO ViaggiaTreno autocompletaStazione (codice S0xxxx reale)
+         * - "route": ViaggiaTreno + NTS + locations Trenitalia (per ricerca tratta Da -> A)
          */
-        async function searchStationsSmart(rawQuery) {
+        async function searchStationsBySource(rawQuery, mode = "trenitalia") {
             const query = String(rawQuery || "").trim();
             const normQuery = normalizeStationQuery(query);
             if (!normQuery) return [];
-
             const tokens = normQuery.split(/\s+/).filter(Boolean);
-            const proxyRoot = getProxyRoot();
 
+            // 1) SORGENTE RFI: esclusivamente dalla pagina Monitor Arrivi&Partenze Live RFI
+            if (mode === "rfi") {
+                try {
+                    const resp = await fetch(`${getProxyRoot()}/api/rfi/places?q=${encodeURIComponent(query)}`);
+                    const json = await resp.json();
+                    if (!resp.ok || !json.ok || !Array.isArray(json.places)) return [];
+                    return json.places.map(p => ({
+                        name: String(p.name || "").trim(),
+                        code: String(p.id || "").trim(), // placeId RFI reale
+                        source: "rfi"
+                    })).filter(x => x.name && x.code);
+                } catch (_) {
+                    return [];
+                }
+            }
+
+            // 2) SORGENTE TRENITALIA (Tabellone): esclusivamente ViaggiaTreno autocompletaStazione
+            if (mode === "trenitalia") {
+                const vtRes = await callApi(`autocompletaStazione/${encodeURIComponent(query)}`, { silentHealth: true });
+                if (!vtRes.ok) return [];
+
+                const items = parseVtAutocompleteLines(vtRes.data)
+                    .filter(it => /^S\d{5}$/i.test(it.code));
+
+                return items
+                    .map(st => {
+                        const normName = normalizeStationQuery(st.name);
+                        const words = normName.split(/\s+/);
+                        if (!tokens.every(t => normName.includes(t))) return null;
+                        let score = 0;
+                        if (normName === normQuery) score += 100;
+                        else if (normName.startsWith(normQuery)) score += 70;
+                        else if (words.some(w => w.startsWith(tokens[0]))) score += 50;
+                        else score += 25;
+                        return { name: st.name, code: st.code.toUpperCase(), source: "trenitalia", score };
+                    })
+                    .filter(Boolean)
+                    .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, "it"))
+                    .slice(0, 20);
+            }
+
+            // 3) RICERCA TRATTA (Da -> A): mantiene anche NTS e locations Trenitalia
             const [vtRes, ntsRes, tiRes] = await Promise.all([
                 callApi(`autocompletaStazione/${encodeURIComponent(query)}`, { silentHealth: true }),
                 callApi(`autocompletaStazioneNTS/${encodeURIComponent(query)}`, { silentHealth: true }),
-                fetch(`${proxyRoot}/api/trenitalia/locations?name=${encodeURIComponent(query)}`)
+                fetch(`${getProxyRoot()}/api/trenitalia/locations?name=${encodeURIComponent(query)}`)
                     .then(r => (r.ok ? r.json() : []))
                     .catch(() => [])
             ]);
 
             const merged = new Map();
-
             const addStation = (name, vtCode, ntsId = "") => {
                 const cleanName = String(name || "").trim();
                 if (!cleanName) return;
                 const key = normalizeStationQuery(cleanName);
                 const prev = merged.get(key) || { name: cleanName, code: "", ntsId: "" };
-                const resolvedCode = vtCode || prev.code || (ntsId ? `S${String(ntsId).slice(-5)}` : "");
+                const validVt = /^S\d{5}$/i.test(vtCode) ? vtCode.toUpperCase() : "";
                 merged.set(key, {
                     name: prev.name || cleanName,
-                    code: resolvedCode,
+                    code: validVt || prev.code || (ntsId ? `S${String(ntsId).slice(-5)}` : ""),
                     ntsId: ntsId || prev.ntsId
                 });
             };
 
-            if (vtRes.ok) {
-                for (const item of parseVtAutocompleteLines(vtRes.data)) {
-                    addStation(item.name, item.code);
-                }
-            }
-            if (ntsRes.ok) {
-                for (const item of parseVtAutocompleteLines(ntsRes.data)) {
-                    const digits = item.code.replace(/\D/g, "");
-                    const vtCode = digits.length >= 5 ? `S${digits.slice(-5)}` : item.code;
-                    addStation(item.name, vtCode, digits);
-                }
-            }
-            if (Array.isArray(tiRes)) {
-                for (const loc of tiRes) {
-                    const locId = String((loc && loc.id) || "");
-                    const vtCode = locId.length >= 5 ? `S${locId.slice(-5)}` : "";
-                    addStation((loc && (loc.name || loc.label)) || "", vtCode, locId);
-                }
-            }
+            if (vtRes.ok) parseVtAutocompleteLines(vtRes.data).forEach(i => addStation(i.name, i.code));
+            if (ntsRes.ok) parseVtAutocompleteLines(ntsRes.data).forEach(i => {
+                const digits = i.code.replace(/\D/g, "");
+                addStation(i.name, digits.length >= 5 ? `S${digits.slice(-5)}` : "", digits);
+            });
+            if (Array.isArray(tiRes)) tiRes.forEach(loc => {
+                const locId = String((loc && loc.id) || "");
+                addStation((loc && (loc.name || loc.label)) || "", locId.length >= 5 ? `S${locId.slice(-5)}` : "", locId);
+            });
 
-            // Filtra per tutti i token (anche intermedi) e ordina per rilevanza
-            const scored = [...merged.values()]
+            return [...merged.values()]
                 .map(st => {
                     const normName = normalizeStationQuery(st.name);
-                    const words = normName.split(/\s+/);
-                    const allTokensMatch = tokens.every(t => normName.includes(t));
-                    if (!allTokensMatch) return null;
-
-                    let score = 0;
-                    if (normName === normQuery) score += 100;
-                    else if (normName.startsWith(normQuery)) score += 70;
-                    else if (words.some(w => w.startsWith(tokens[0]))) score += 50;
-                    else score += 25; // match intermedio / sottostringa
-
+                    if (!tokens.every(t => normName.includes(t))) return null;
+                    const score = normName === normQuery ? 100 : (normName.startsWith(normQuery) ? 70 : 30);
                     return { ...st, score };
                 })
                 .filter(Boolean)
-                .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, "it"));
-
-            // Se nessuna fonte risponde a "san ..." (es. "s ruffillo"), riprova senza "san"
-            if (scored.length === 0 && tokens.includes("san") && tokens.length > 1) {
-                const fallback = tokens.filter(t => t !== "san").join(" ");
-                if (fallback && fallback !== normQuery) return await searchStationsSmart(fallback);
-            }
-
-            return scored.slice(0, 15);
+                .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, "it"))
+                .slice(0, 15);
         }
 
-        function setupStationAutocomplete(inputId, dropdownId, loaderId, onSelect) {
+        function setupStationAutocomplete(inputId, dropdownId, loaderId, onSelect, getMode = () => "trenitalia") {
             const input = document.getElementById(inputId);
             const dropdown = document.getElementById(dropdownId);
             const loader = loaderId ? document.getElementById(loaderId) : null;
             let debounceTimer = null;
-            let abortCtrl = null;
 
             input.addEventListener("input", () => {
                 const q = input.value.trim();
@@ -1987,21 +2007,18 @@
                 if (!q) { dropdown.classList.add("hidden"); return; }
 
                 debounceTimer = setTimeout(async () => {
-                    if (abortCtrl) abortCtrl.abort();
-                    abortCtrl = new AbortController();
                     if (loader) loader.classList.remove("hidden");
-
-                    // Ricerca combinata: ViaggiaTreno + NTS + locations Trenitalia (match anche su parole intermedie)
-                    const stations = await searchStationsSmart(q);
+                    const mode = getMode();
+                    const stations = await searchStationsBySource(q, mode);
                     if (loader) loader.classList.add("hidden");
 
                     if (!stations.length) {
-                        dropdown.innerHTML = `<div class="px-4 py-3 text-xs text-slate-500">Nessuna stazione trovata</div>`;
+                        dropdown.innerHTML = `<div class="px-4 py-3 text-xs text-slate-500">Nessuna stazione trovata (${mode === "rfi" ? "RFI" : "Trenitalia"})</div>`;
                     } else {
                         dropdown.innerHTML = stations.map((st, idx) => `
                             <div data-idx="${idx}" class="ac-row px-3.5 py-2.5 hover:bg-slate-100 cursor-pointer flex items-center justify-between gap-2">
                                 <span class="text-xs sm:text-sm font-bold text-slate-800 truncate">${escapeHtml(st.name)}</span>
-                                <span class="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">${escapeHtml(st.code)}</span>
+                                <span class="font-mono text-[11px] font-bold px-2 py-0.5 rounded ${st.source === "rfi" ? "bg-amber-100 text-amber-900" : "bg-slate-100 text-slate-600"} shrink-0">${escapeHtml(st.code)}</span>
                             </div>
                         `).join("");
                         dropdown.querySelectorAll(".ac-row").forEach(row => {
@@ -2135,10 +2152,24 @@
             setBoardSource(nextSource);
         }
 
-        function setBoardSource(source) {
-            STATE.settings.boardSource = source === "rfi" ? "rfi" : "carrier";
+        async function setBoardSource(source) {
+            const next = source === "rfi" ? "rfi" : "carrier";
+            STATE.settings.boardSource = next;
             syncBoardSourceControls();
             persistSettings();
+
+            const name = (STATE.board.stationName || "").trim();
+            if (name) {
+                const matches = await searchStationsBySource(name, next === "rfi" ? "rfi" : "trenitalia");
+                const exact = matches.find(m => m.name.toUpperCase() === name.toUpperCase()) || matches[0];
+                if (exact && exact.code) {
+                    STATE.board.stationCode = exact.code;
+                    STATE.board.stationName = exact.name;
+                    document.getElementById("boardStationInput").value = exact.name;
+                    document.getElementById("boardStationCodeBadge").textContent = exact.code;
+                }
+            }
+
             if (STATE.board && STATE.board.stationCode) {
                 executeBoardSearch(false);
             }
@@ -2328,7 +2359,9 @@
                 };
 
                 try {
-                    const placeId = await resolveRfiPlaceId(STATE.board.stationName, STATE.board.stationCode);
+                    const placeId = /^\d+$/.test(String(STATE.board.stationCode || ""))
+                        ? String(STATE.board.stationCode)
+                        : await resolveRfiPlaceId(STATE.board.stationName, STATE.board.stationCode);
                     const qs = placeId
                         ? `placeId=${encodeURIComponent(placeId)}`
                         : `name=${encodeURIComponent(STATE.board.stationName || "")}`;
@@ -3169,7 +3202,7 @@
             if (!cleanName && !code) return;
 
             if (!code) {
-                const matches = await searchStationsSmart(cleanName);
+                const matches = await searchStationsBySource(cleanName, "route");
                 const exact = matches.find(m => m.name.toUpperCase() === cleanName.toUpperCase()) || matches[0];
                 if (!exact || !exact.code) {
                     showToast(`Codice stazione non trovato per ${cleanName}`, "error");

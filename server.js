@@ -299,15 +299,35 @@ http.createServer(async (req, res) => {
 
   if (url.pathname === "/api/rfi/places" && req.method === "GET") {
     try {
-      const q = (url.searchParams.get("q") || "").trim().toUpperCase();
+      const normalize = (s) => String(s || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/\bs\.?\s*(?=[a-z])/g, "san ")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+
+      const rawQ = (url.searchParams.get("q") || "").trim();
+      const normQ = normalize(rawQ);
+      const tokens = normQ ? normQ.split(/\s+/).filter(Boolean) : [];
       const places = await getRfiPlaces();
-      const matched = !q ? places : places.filter(p => p.name.includes(q));
+
+      const matched = !tokens.length
+        ? places
+        : places.filter(p => {
+            const normName = normalize(p.name);
+            return tokens.every(t => normName.includes(t));
+          });
+
       matched.sort((a, b) => {
-        const aExact = a.name === q ? 0 : (a.name.startsWith(q) ? 1 : 2);
-        const bExact = b.name === q ? 0 : (b.name.startsWith(q) ? 1 : 2);
-        return aExact - bExact || a.name.localeCompare(b.name);
+        const na = normalize(a.name);
+        const nb = normalize(b.name);
+        const aScore = na === normQ ? 0 : (na.startsWith(normQ) ? 1 : 2);
+        const bScore = nb === normQ ? 0 : (nb.startsWith(normQ) ? 1 : 2);
+        return aScore - bScore || a.name.localeCompare(b.name, "it");
       });
-      return sendJson(res, 200, { ok: true, places: matched.slice(0, 25) }, cors.headers);
+
+      return sendJson(res, 200, { ok: true, places: matched.slice(0, 30) }, cors.headers);
     } catch (err) {
       return sendJson(res, 502, { ok: false, error: err.message }, cors.headers);
     }
