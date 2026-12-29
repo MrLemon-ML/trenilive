@@ -199,3 +199,10 @@ VIAGGIATRENO LIVE - LOG DI SVILUPPO E ARCHITETTURA
   formattazioni miste provenienti da /api/trenitalia/locations e NTS.
 - Derivato ntsId in modo deterministico dal codice stazione (8300 + 5 cifre)
   per la risoluzione in executeRouteSearch().
+
+========================================================================
+[2026-12-29] Navigazione soluzioni precedenti/successive in Tratta:
+- Aggiunta barra #routeNavBar in index.html con pulsanti -2h / +2h e
+  indicatore della finestra data/ora attiva.
+- Implementato shiftRouteTime() con cambio giorno automatico e rilancio
+  di executeRouteSearch(false).

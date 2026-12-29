@@ -677,6 +677,23 @@
                     </div>
                 </div>
 
+                <!-- Barra soluzioni precedenti / successive -->
+                <div id="routeNavBar" class="hidden bg-white rounded-2xl border border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+                    <button type="button" onclick="shiftRouteTime(-120)"
+                        class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
+                        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                        <span>Soluzioni precedenti (-2h)</span>
+                    </button>
+
+                    <span id="routeActiveWindowLabel" class="font-mono text-xs font-bold text-slate-600">--</span>
+
+                    <button type="button" onclick="shiftRouteTime(120)"
+                        class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5 transition cursor-pointer">
+                        <span>Soluzioni successive (+2h)</span>
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
                 <!-- Risultati Tratta -->
                 <div id="routeResultsContainer" class="space-y-3"></div>
             </section>
@@ -2908,6 +2925,22 @@
             return digits ? `8300${digits.padStart(5, "0")}` : "";
         }
 
+        function shiftRouteTime(deltaMinutes) {
+            const dateEl = document.getElementById("routeDateInput");
+            const timeEl = document.getElementById("routeTimeInput");
+            const dateVal = dateEl?.value || formatLocalDate(new Date());
+            const timeVal = timeEl?.value || "08:00";
+
+            const [y, m, d] = dateVal.split("-").map(Number);
+            const [hh, mm] = timeVal.split(":").map(Number);
+            const dt = new Date(y, (m || 1) - 1, d || 1, hh || 0, mm || 0, 0, 0);
+            dt.setMinutes(dt.getMinutes() + Number(deltaMinutes || 0));
+
+            dateEl.value = formatLocalDate(dt);
+            timeEl.value = dt.toTimeString().slice(0, 5);
+            executeRouteSearch(false);
+        }
+
         /**
          * Ricerca soluzioni di viaggio (Dirette e con Cambi) stile Trenitalia senza prezzi
          */
@@ -2945,6 +2978,10 @@
                     <i data-lucide="loader-2" class="w-6 h-6 animate-spin text-vt-red mx-auto mb-2"></i>
                     Ricerca soluzioni da <strong>${escapeHtml(fromText)}</strong> a <strong>${escapeHtml(toText)}</strong>...
                 </div>`;
+            const navBar = document.getElementById("routeNavBar");
+            const winLabel = document.getElementById("routeActiveWindowLabel");
+            if (navBar) navBar.classList.remove("hidden");
+            if (winLabel) winLabel.textContent = `${dateVal} • Dalle ${timeVal}`;
             lucide.createIcons();
 
             // 1) Convertiamo i nomi stazione negli ID NTS Trenitalia (es. 830005043)
@@ -3066,6 +3103,12 @@
                 `;
             }).join("");
 
+            {
+                const navBar = document.getElementById("routeNavBar");
+                const winLabel = document.getElementById("routeActiveWindowLabel");
+                if (navBar) navBar.classList.remove("hidden");
+                if (winLabel) winLabel.textContent = `${dateVal} • Dalle ${timeVal}`;
+            }
             lucide.createIcons();
         }
 
@@ -3126,6 +3169,12 @@
                     </div>
                 `;
             }).join("");
+
+            const navBar = document.getElementById("routeNavBar");
+            const winLabel = document.getElementById("routeActiveWindowLabel");
+            if (navBar) navBar.classList.remove("hidden");
+            if (winLabel) winLabel.textContent = `${dateVal} • Dalle ${timeVal}`;
+            lucide.createIcons();
         }
 
         // =====================================================================
