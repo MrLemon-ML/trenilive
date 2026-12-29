@@ -206,3 +206,12 @@ VIAGGIATRENO LIVE - LOG DI SVILUPPO E ARCHITETTURA
   indicatore della finestra data/ora attiva.
 - Implementato shiftRouteTime() con cambio giorno automatico e rilancio
   di executeRouteSearch(false).
+
+========================================================================
+[2026-12-29] Conferma svuotamento e pagina Cronologia separata:
+- Aggiunta conferma in clearSearchHistory() prima di svuotare cronologia
+  e localStorage.
+- Aggiunto pulsante "Espandi" nella barra cronologia e sezione dedicata
+  #section-history (raggiungibile anche dal drawer) con tre colonne
+  separate: Treni cercati, Ricerche tabelloni e Ricerche tratte.
+- Aggiunto replayHistoryById() e rimozione singola voce dalla cronologia.
