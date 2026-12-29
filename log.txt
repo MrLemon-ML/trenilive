@@ -215,3 +215,16 @@ VIAGGIATRENO LIVE - LOG DI SVILUPPO E ARCHITETTURA
   #section-history (raggiungibile anche dal drawer) con tre colonne
   separate: Treni cercati, Ricerche tabelloni e Ricerche tratte.
 - Aggiunto replayHistoryById() e rimozione singola voce dalla cronologia.
+
+========================================================================
+[2026-12-29] Condivisione e copia link per treno, tabellone e tratta:
+- Aggiunti buildShareUrl(), copyTextFallback() e shareOrCopyItem() in
+  index.html con supporto Web Share API e fallback appunti.
+- Aggiunto applySharedUrlParams() all'avvio per riaprire direttamente
+  dettaglio treno, tabellone stazione (carrier/RFI) o tratta da URL.
+
+========================================================================
+[2026-12-29] Copia numero treno al clic nel modale:
+- Reso cliccabile #modalTrainBadge nell'header di #trainModal in index.html.
+- Aggiunto copyActiveTrainNumber() con copia tramite copyTextFallback() e
+  notifica toast di conferma.

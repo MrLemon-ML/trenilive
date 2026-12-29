@@ -570,16 +570,23 @@
                             <h1 id="displayStationName" class="text-xl sm:text-3xl font-extrabold text-white tracking-tight mt-1 truncate">BOLOGNA CENTRALE</h1>
                         </div>
 
-                        <!-- Switch PARTENZE / ARRIVI -->
-                        <div class="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800 self-start lg:self-auto shrink-0">
-                            <button id="btnModePartenze" onclick="setBoardDirection('partenze')" class="flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-bold transition bg-vt-red text-white shadow cursor-pointer">
-                                <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
-                                <span data-i18n="dir_departures">PARTENZE</span>
+                        <!-- Switch PARTENZE / ARRIVI + Condividi -->
+                        <div class="flex items-center gap-2 self-start lg:self-auto shrink-0">
+                            <button type="button" id="boardShareBtn" onclick="shareBoardStation()" title="Copia o condividi link del tabellone"
+                                class="flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 text-xs font-bold transition cursor-pointer">
+                                <i data-lucide="share-2" class="w-4 h-4"></i>
+                                <span class="hidden sm:inline">Condividi</span>
                             </button>
-                            <button id="btnModeArrivi" onclick="setBoardDirection('arrivi')" class="flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-400 hover:text-white cursor-pointer">
-                                <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
-                                <span data-i18n="dir_arrivals">ARRIVI</span>
-                            </button>
+                            <div class="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800">
+                                <button id="btnModePartenze" onclick="setBoardDirection('partenze')" class="flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-bold transition bg-vt-red text-white shadow cursor-pointer">
+                                    <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                                    <span data-i18n="dir_departures">PARTENZE</span>
+                                </button>
+                                <button id="btnModeArrivi" onclick="setBoardDirection('arrivi')" class="flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-bold transition text-slate-400 hover:text-white cursor-pointer">
+                                    <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
+                                    <span data-i18n="dir_arrivals">ARRIVI</span>
+                                </button>
+                            </div>
                         </div>
                     </div>
 
@@ -680,7 +687,11 @@
                         </div>
                     </div>
 
-                    <div class="mt-4 flex justify-end pt-3 border-t border-slate-100">
+                    <div class="mt-4 flex flex-col sm:flex-row justify-end gap-2 pt-3 border-t border-slate-100">
+                        <button type="button" onclick="shareRouteSearch()" class="w-full sm:w-auto px-5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm rounded-xl border border-slate-200 flex items-center justify-center gap-2 transition cursor-pointer">
+                            <i data-lucide="share-2" class="w-4 h-4"></i>
+                            <span>Condividi tratta</span>
+                        </button>
                         <button onclick="executeRouteSearch(true)" class="w-full sm:w-auto px-6 py-3 bg-vt-red hover:bg-vt-darkred text-white font-bold text-sm rounded-xl shadow-sm flex items-center justify-center gap-2 transition cursor-pointer">
                             <i data-lucide="search" class="w-4 h-4"></i>
                             <span data-i18n="route_btn">Cerca Soluzioni</span>
@@ -1225,7 +1236,12 @@
         <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden">
             <div class="train-detail-sticky-header bg-vt-navy text-white px-4 sm:px-6 py-4 flex items-center justify-between gap-2 border-b border-slate-800">
                 <div class="flex items-center gap-3 min-w-0">
-                    <span id="modalTrainBadge" class="px-2.5 py-1 rounded-lg text-xs font-extrabold uppercase bg-vt-red text-white shrink-0">TRENO</span>
+                    <button type="button" id="modalTrainBadge" onclick="copyActiveTrainNumber()"
+                        title="Clicca per copiare il numero del treno"
+                        aria-label="Copia numero del treno"
+                        class="px-2.5 py-1 rounded-lg text-xs font-extrabold uppercase bg-vt-red text-white shrink-0 hover:brightness-110 active:scale-95 transition cursor-pointer">
+                        TRENO
+                    </button>
                     <div class="train-detail-sticky-meta min-w-0">
                         <h3 id="modalTrainRoute" class="train-detail-sticky-route font-extrabold text-sm sm:text-lg leading-tight sm:truncate">Caricamento...</h3>
                         <p id="modalTrainSub" class="train-detail-sticky-last text-xs text-slate-400 sm:truncate">Dati reali ViaggiaTreno</p>
@@ -1235,6 +1251,11 @@
                     <span id="modalLastSyncLabel" class="hidden sm:inline font-mono text-[11px] text-slate-300 bg-slate-900/90 border border-slate-700 px-2.5 py-1 rounded-lg">
                         Agg. --:--:--
                     </span>
+                    <button id="modalShareBtn" onclick="shareActiveTrainModal()" title="Copia o condividi link del treno"
+                        class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+                        <i data-lucide="share-2" class="w-4 h-4"></i>
+                        <span class="hidden md:inline">Condividi</span>
+                    </button>
                     <button id="modalRefreshBtn" onclick="refreshActiveTrainModal(true)" title="Aggiorna informazioni treno"
                         class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
                         <i data-lucide="refresh-cw" id="modalRefreshIcon" class="w-4 h-4"></i>
@@ -1391,7 +1412,10 @@
 
             // Controlla subito il puntino API e carica il tabellone iniziale
             await checkApiHealth(false);
-            executeBoardSearch(false);
+
+            // Se l'URL contiene parametri di condivisione, apri direttamente la vista richiesta
+            const handledSharedUrl = await applySharedUrlParams();
+            if (!handledSharedUrl) executeBoardSearch(false);
 
             // Controllo periodico stato API
             healthCheckInterval = setInterval(() => {
@@ -3575,6 +3599,24 @@
             return "TRN";
         }
 
+        async function copyActiveTrainNumber() {
+            const fromState = STATE.activeModalTrain && STATE.activeModalTrain.trainNumber;
+            const badgeEl = document.getElementById("modalTrainBadge");
+            const fromBadge = badgeEl ? (badgeEl.textContent || "").trim().split(/\s+/).pop() : "";
+            const trainNum = String(fromState || fromBadge || "").trim();
+
+            if (!trainNum || trainNum.toUpperCase() === "TRENO") {
+                showToast("Numero treno non disponibile", "error");
+                return;
+            }
+
+            const copied = await copyTextFallback(trainNum);
+            showToast(
+                copied ? `Numero treno ${trainNum} copiato` : "Impossibile copiare il numero treno",
+                copied ? "success" : "error"
+            );
+        }
+
         async function refreshActiveTrainModal(showToastFeedback = false) {
             if (!STATE.activeModalTrain) return;
             const icon = document.getElementById("modalRefreshIcon");
@@ -4617,6 +4659,162 @@
                     <span class="text-xs font-semibold text-slate-700 truncate">${escapeHtml(st.label)}</span>
                 </div>
             `).join("");
+        }
+
+        // =====================================================================
+        // CONDIVISIONE LINK (TRENO / TABELLONE / TRATTA)
+        // =====================================================================
+        function buildShareUrl(kind, payload = {}) {
+            const url = new URL(window.location.href);
+            url.search = "";
+            url.searchParams.set("view", kind);
+
+            if (kind === "train") {
+                if (payload.originCode) url.searchParams.set("origin", payload.originCode);
+                if (payload.number) url.searchParams.set("train", payload.number);
+                if (payload.departureTimestamp) url.searchParams.set("ts", String(payload.departureTimestamp));
+            } else if (kind === "board") {
+                if (payload.stationCode) url.searchParams.set("station", payload.stationCode);
+                if (payload.stationName) url.searchParams.set("name", payload.stationName);
+                if (payload.direction) url.searchParams.set("dir", payload.direction);
+                url.searchParams.set("source", STATE.settings.boardSource === "rfi" ? "rfi" : "carrier");
+            } else if (kind === "route") {
+                if (payload.fromCode) url.searchParams.set("from", payload.fromCode);
+                if (payload.fromName) url.searchParams.set("fromName", payload.fromName);
+                if (payload.toCode) url.searchParams.set("to", payload.toCode);
+                if (payload.toName) url.searchParams.set("toName", payload.toName);
+                if (payload.date) url.searchParams.set("date", payload.date);
+                if (payload.time) url.searchParams.set("time", payload.time);
+            }
+            return url.toString();
+        }
+
+        async function copyTextFallback(text) {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(text);
+                return true;
+            }
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            const ok = document.execCommand("copy");
+            ta.remove();
+            return ok;
+        }
+
+        async function shareOrCopyItem(title, shareUrl, summaryText = "") {
+            if (navigator.share) {
+                try {
+                    await navigator.share({ title, text: summaryText || title, url: shareUrl });
+                    return;
+                } catch (err) {
+                    if (err && err.name === "AbortError") return;
+                }
+            }
+            const copied = await copyTextFallback(shareUrl);
+            showToast(copied ? "Link copiato negli appunti" : "Impossibile copiare il link", copied ? "success" : "error");
+        }
+
+        function shareActiveTrainModal() {
+            const m = STATE.activeModalTrain;
+            if (!m) return;
+            const td = m.data || {};
+            const url = buildShareUrl("train", {
+                originCode: m.originCode,
+                number: m.trainNumber,
+                departureTimestamp: m.departureTimestamp
+            });
+            shareOrCopyItem(`Treno ${td.categoria || ""} ${m.trainNumber}`.trim(), url, `${td.origine || ""} → ${td.destinazione || ""}`);
+        }
+
+        function shareBoardStation() {
+            const b = STATE.board;
+            if (!b || !b.stationCode) {
+                showToast("Seleziona prima una stazione.", "info");
+                return;
+            }
+            const url = buildShareUrl("board", {
+                stationCode: b.stationCode,
+                stationName: b.stationName,
+                direction: b.direction
+            });
+            const dirLabel = b.direction === "arrivi" ? "Arrivi" : "Partenze";
+            shareOrCopyItem(`${b.stationName} • ${dirLabel}`, url, `${dirLabel} ${b.stationName}`);
+        }
+
+        function shareRouteSearch() {
+            const fromName = document.getElementById("routeFromInput").value.trim();
+            const toName = document.getElementById("routeToInput").value.trim();
+            if (!fromName || !toName) {
+                showToast("Inserisci stazione di partenza e di arrivo.", "info");
+                return;
+            }
+            const url = buildShareUrl("route", {
+                fromCode: STATE.route.fromCode,
+                fromName,
+                toCode: STATE.route.toCode,
+                toName,
+                date: document.getElementById("routeDateInput").value,
+                time: document.getElementById("routeTimeInput").value
+            });
+            shareOrCopyItem(`${fromName} → ${toName}`, url, `Tratta ${fromName} → ${toName}`);
+        }
+
+        async function applySharedUrlParams() {
+            const params = new URLSearchParams(window.location.search);
+            const view = params.get("view");
+            if (!view) return false;
+
+            if (view === "train") {
+                const origin = params.get("origin");
+                const train = params.get("train");
+                const ts = params.get("ts");
+                if (origin && train && ts) {
+                    switchHomeTab("train");
+                    document.getElementById("trainNumberInput").value = train;
+                    await openTrainDetail(origin, train, ts, true, false);
+                    return true;
+                }
+            } else if (view === "board") {
+                const station = params.get("station");
+                const name = params.get("name") || station;
+                const dir = params.get("dir") === "arrivi" ? "arrivi" : "partenze";
+                const source = params.get("source") === "rfi" ? "rfi" : "carrier";
+                if (station) {
+                    STATE.settings.boardSource = source;
+                    STATE.board.stationCode = station;
+                    STATE.board.stationName = name;
+                    STATE.board.direction = dir;
+                    document.getElementById("boardStationInput").value = name;
+                    document.getElementById("boardStationCodeBadge").textContent = station;
+                    syncBoardSourceControls();
+                    updateDirectionButtonsUI();
+                    switchHomeTab("board");
+                    await executeBoardSearch(true);
+                    return true;
+                }
+            } else if (view === "route") {
+                const from = params.get("from") || "";
+                const fromName = params.get("fromName") || "";
+                const to = params.get("to") || "";
+                const toName = params.get("toName") || "";
+                const date = params.get("date");
+                const time = params.get("time");
+                STATE.route = { ...STATE.route, fromCode: from, fromName, toCode: to, toName };
+                document.getElementById("routeFromInput").value = fromName;
+                document.getElementById("routeFromCodeBadge").textContent = from || "--";
+                document.getElementById("routeToInput").value = toName;
+                document.getElementById("routeToCodeBadge").textContent = to || "--";
+                if (date) document.getElementById("routeDateInput").value = date;
+                if (time) document.getElementById("routeTimeInput").value = time;
+                switchHomeTab("route");
+                if (fromName && toName) await executeRouteSearch(true);
+                return true;
+            }
+            return false;
         }
 
         function showToast(message, type = "info") {
