@@ -244,3 +244,11 @@ VIAGGIATRENO LIVE - LOG DI SVILUPPO E ARCHITETTURA
 - Esposti i parametri SEO pubblici in server.js e applicati a meta/link in index.html.
 - Verificata accessibilita pubblica delle icone e richiesta reindicizzazione.
 ========================================================================
+
+========================================================================
+[2026-12-31] SEO solo in index.html:
+- Rimossi seo da config.js, endpoint /api/config da server.js e
+  applySeoConfig() da index.html.
+- Meta description, Open Graph, favicon e apple-touch-icon restano solo
+  come tag statici nel <head> di index.html.
+========================================================================

@@ -54,14 +54,5 @@ window.APP_CONFIG = {
     MET: { label: "Metropolitano",  bg: "#0D9488", text: "#FFFFFF", border: "#115E59" },
     SFM: { label: "Servizio Ferrov. Metropolitano", bg: "#0F766E", text: "#FFFFFF", border: "#134E4A" },
     DEFAULT: { label: "Treno",      bg: "#475569", text: "#FFFFFF", border: "#334155" }
-  },
-
-  // 7. SEO E ICONE DEL SITO (meta description, titolo e favicon per Google)
-  // Le icone devono essere file reali raggiungibili pubblicamente (non data URL).
-  seo: {
-    title: "Treni.Live — Monitoraggio circolazione ferroviaria in tempo reale",
-    description: "Tabelloni arrivi e partenze, ritardi, binari e stato dei treni in tempo reale in tutte le stazioni italiane. Cerca una tratta e segui il tuo treno.",
-    faviconUrl: "/favicon.svg",
-    appleTouchIconUrl: "/apple-touch-icon.png"
   }
 };

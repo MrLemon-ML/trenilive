@@ -419,26 +419,6 @@ http.createServer(async (req, res) => {
     }
   }
 
-  // 2.b) CONFIGURAZIONE PUBBLICA SEO (letta da config.js)
-  if (url.pathname === "/api/config" && req.method === "GET") {
-    try {
-      const rawConfig = fs.readFileSync(path.join(__dirname, "config.js"), "utf8");
-      const sandbox = {};
-      new Function("window", `${rawConfig}; return window.APP_CONFIG || {};`)(sandbox);
-      const seo = (sandbox.APP_CONFIG && sandbox.APP_CONFIG.seo) || {};
-      return sendJson(res, 200, {
-        seo: {
-          title: seo.title || "",
-          description: seo.description || "",
-          faviconUrl: seo.faviconUrl || "/favicon.svg",
-          appleTouchIconUrl: seo.appleTouchIconUrl || "/apple-touch-icon.png"
-        }
-      }, cors.headers);
-    } catch (err) {
-      return sendJson(res, 500, { error: "Errore lettura configurazione", details: err.message }, cors.headers);
-    }
-  }
-
   // 3) FILE STATICI DEL SITO
   if (req.method === "GET") {
     return serveStaticFile(url.pathname, res);

@@ -1358,51 +1358,11 @@
         let mainTickInterval = null;
         let healthCheckInterval = null;
 
-        // Applica i valori SEO (titolo, meta description, Open Graph, icone) da config.js seo
-        // e poi dall'endpoint pubblico /api/config, cosi restano modificabili in un solo punto.
-        async function applySeoConfig() {
-            const apply = (seo) => {
-                if (!seo) return;
-                const setMeta = (selector, attr, value) => {
-                    const el = document.querySelector(selector);
-                    if (el && value) el.setAttribute(attr, value);
-                };
-                if (seo.title) {
-                    document.title = seo.title;
-                    setMeta('meta[property="og:title"]', "content", seo.title);
-                }
-                setMeta('meta[name="description"]', "content", seo.description);
-                setMeta('meta[property="og:description"]', "content", seo.description);
-                if (seo.faviconUrl) {
-                    const icon = document.querySelector('link[rel="icon"]');
-                    if (icon) {
-                        icon.setAttribute("href", seo.faviconUrl);
-                        icon.setAttribute("type", seo.faviconUrl.endsWith(".svg") ? "image/svg+xml" : "image/png");
-                    }
-                }
-                if (seo.appleTouchIconUrl) {
-                    const apple = document.querySelector('link[rel="apple-touch-icon"]');
-                    if (apple) apple.setAttribute("href", seo.appleTouchIconUrl);
-                }
-                const ogImage = seo.appleTouchIconUrl || seo.faviconUrl;
-                setMeta('meta[property="og:image"]', "content", ogImage ? location.origin + ogImage : "");
-            };
-            apply(window.APP_CONFIG && window.APP_CONFIG.seo);
-            try {
-                const resp = await fetch("/api/config", { cache: "no-store" });
-                if (resp.ok) {
-                    const data = await resp.json();
-                    apply(data && data.seo);
-                }
-            } catch (_) { /* fallback: restano i valori di config.js */ }
-        }
-
         // =====================================================================
         // 1. INIZIALIZZAZIONE ALL'AVVIO DELLA PAGINA
         // =====================================================================
         document.addEventListener("DOMContentLoaded", async () => {
             lucide.createIcons();
-            applySeoConfig();
             loadSettings();
             await applyLanguage(STATE.settings.language);
             populateLanguageDropdown();
