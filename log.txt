@@ -237,3 +237,10 @@ VIAGGIATRENO LIVE - LOG DI SVILUPPO E ARCHITETTURA
 - Mostrati i badge "Arr." e "Part." per ciascuna fermata (rispettando
   origine con sola partenza e capolinea con solo arrivo).
 ========================================================================
+
+========================================================================
+[2026-12-31] Meta description configurabile e verifica favicon SERP:
+- Aggiunta sezione seo (title, description, faviconUrl, appleTouchIconUrl) in config.js.
+- Esposti i parametri SEO pubblici in server.js e applicati a meta/link in index.html.
+- Verificata accessibilita pubblica delle icone e richiesta reindicizzazione.
+========================================================================
