@@ -134,6 +134,8 @@ window.I18N_DICTIONARIES["it_it"] = {
   // Lavori programmati e notizie multi-regione
   tab_works: "Lavori Programmati",
   menu_works: "Lavori Programmati",
+  tab_strikes: "Scioperi",
+  menu_strikes: "Calendario Scioperi",
   works_title: "Lavori Programmati",
   works_subtitle: "Modifiche al servizio e interventi programmati sulla rete ferroviaria",
   works_refresh: "Aggiorna lavori",

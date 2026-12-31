@@ -252,3 +252,24 @@ VIAGGIATRENO LIVE - LOG DI SVILUPPO E ARCHITETTURA
 - Meta description, Open Graph, favicon e apple-touch-icon restano solo
   come tag statici nel <head> di index.html.
 ========================================================================
+========================================================================
+[2026-12-31] Sezione Calendario Scioperi (MIT) e Footer legale globale:
+- Aggiunto endpoint proxy GET /api/mit/strikes in server.js verso il portale
+  ufficiale scioperi.mit.gov.it/mit2/public/scioperi (con fallback).
+- Aggiunta sezione "Scioperi" in index.html (tab superiore, voce nel menu
+  laterale e filtri per settore ferroviario, rilevanza, stato e ricerca).
+- Aggiunto footer globale in fondo a tutte le pagine con diritti riservati,
+  avviso di sito indipendente e attribuzione delle API/fonti utilizzate
+  (ViaggiaTreno, Trenitalia, RFI, MIT).
+- Aggiunta sezione LEGAL_INFO in config.js.
+========================================================================
+========================================================================
+[2026-12-31] Calendario Scioperi MIT completo e scheda dettagli al click:
+- Aggiornato endpoint /api/mit/strikes in server.js per scaricare fino a
+  100+ scioperi (per_page=100 + paginazione) dal portale ufficiale MIT.
+- Aggiunti tutti i settori ufficiali MIT (con filtro di default su
+  Ferroviario / Appalti ferroviari / Trasporto merci e pulsante rapido
+  per visualizzare tutti i settori).
+- Aggiunta scheda dettaglio al click su ogni sciopero (Categoria,
+  Sindacato, Modalità, Rilevanza, Data proclamazione, Ricezione MIT).
+========================================================================

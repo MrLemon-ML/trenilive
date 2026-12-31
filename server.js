@@ -75,6 +75,10 @@ const TRENITALIA_NEWS_URL = "https://www.trenitalia.com/it/informazioni/Infomobi
 const TRENITALIA_WORKS_URL = "https://www.trenitalia.com/it/informazioni/lavori-programmati.html";
 const RFI_HOME_URL = "https://iechub.rfi.it/ArriviPartenze/ArrivalsDepartures/Home";
 const RFI_MONITOR_BASE = "https://iechub.rfi.it/ArriviPartenze/en/ArrivalsDepartures/Monitor";
+const MIT_STRIKES_URLS = [
+  "https://scioperi.mit.gov.it/scioperi?search=&settore=&rilevanza=&per_page=100&sort=dataInizio&direction=asc",
+  "https://scioperi.mit.gov.it/mit2/public/scioperi?search=&settore=&rilevanza=&per_page=100&sort=dataInizio&direction=asc"
+];
 
 // Helper per scaricare HTML/JSON da Trenitalia con timeout e User-Agent standard
 async function fetchTrenitaliaPage(targetUrl) {
@@ -417,6 +421,37 @@ http.createServer(async (req, res) => {
     } catch (err) {
       return sendJson(res, 502, { ok: false, error: err.message }, cors.headers);
     }
+  }
+
+  // 5b) CALENDARIO SCIOPERI MIT (tutti i settori, fino a 100+ righe per pagina)
+  if (url.pathname === "/api/mit/strikes" && req.method === "GET") {
+    let lastErr = null;
+    for (const baseUrl of MIT_STRIKES_URLS) {
+      try {
+        const pagesHtml = [];
+        // Scarica pagina 1 (100 righe) ed eventuali pagine successive se presenti
+        for (let page = 1; page <= 5; page++) {
+          const pageUrl = page === 1 ? baseUrl : `${baseUrl}&page=${page}`;
+          const html = await fetchTrenitaliaPage(pageUrl);
+          if (!html || html.length < 500) break;
+          pagesHtml.push(html);
+          // Se non c'è link alla pagina successiva, fermati
+          if (!html.includes(`page=${page + 1}`)) break;
+        }
+        if (pagesHtml.length) {
+          res.writeHead(200, { ...cors.headers, "Content-Type": "application/json; charset=utf-8" });
+          return res.end(JSON.stringify({
+            ok: true,
+            fetchedAt: Date.now(),
+            sourceUrl: baseUrl,
+            pages: pagesHtml
+          }));
+        }
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    return sendJson(res, 502, { ok: false, error: lastErr ? lastErr.message : "Portale MIT non raggiungibile" }, cors.headers);
   }
 
   // 3) FILE STATICI DEL SITO

@@ -407,6 +407,10 @@
                     <i data-lucide="hard-hat" class="w-4 h-4"></i>
                     <span data-i18n="tab_works">Lavori Programmati</span>
                 </button>
+                <button onclick="navigateSection('strikes')" id="tab-strikes-shortcut" class="flex items-center gap-1.5 px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-rose-300/90 hover:text-rose-200 whitespace-nowrap cursor-pointer">
+                    <i data-lucide="calendar-off" class="w-4 h-4"></i>
+                    <span data-i18n="tab_strikes">Scioperi</span>
+                </button>
             </nav>
         </div>
     </header>
@@ -444,6 +448,10 @@
             <button onclick="navigateSection('works')" id="nav-works" class="drawer-nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition cursor-pointer">
                 <i data-lucide="hard-hat" class="w-4 h-4 text-sky-400"></i>
                 <span data-i18n="menu_works">Lavori Programmati</span>
+            </button>
+            <button onclick="navigateSection('strikes')" id="nav-strikes" class="drawer-nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition cursor-pointer">
+                <i data-lucide="calendar-off" class="w-4 h-4 text-rose-400"></i>
+                <span data-i18n="menu_strikes">Calendario Scioperi</span>
             </button>
             <button onclick="navigateSection('legend')" id="nav-legend" class="drawer-nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800 hover:text-white transition cursor-pointer">
                 <i data-lucide="book-open" class="w-4 h-4 text-sky-400"></i>
@@ -916,6 +924,91 @@
         </section>
 
         <!-- ================================================================= -->
+        <!-- SEZIONE 2C: CALENDARIO SCIOPERI (FONTE MIT)                       -->
+        <!-- ================================================================= -->
+        <section id="section-strikes" class="hidden space-y-5">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="p-2 rounded-xl bg-rose-100 text-rose-700"><i data-lucide="calendar-off" class="w-5 h-5"></i></span>
+                            <h1 class="text-lg sm:text-2xl font-extrabold text-slate-900">Calendario Scioperi Trasporti</h1>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                            Prospetto ufficiale dal portale del Ministero delle Infrastrutture e dei Trasporti (<a href="https://scioperi.mit.gov.it/scioperi" target="_blank" rel="noopener" class="underline hover:text-vt-red">scioperi.mit.gov.it</a>)
+                        </p>
+                        <p id="strikesLastUpdateLabel" class="text-xs text-slate-400 mt-0.5 font-mono">Ultimo aggiornamento: --:--:--</p>
+                    </div>
+                    <button onclick="loadMitStrikes(true)" class="px-4 py-2.5 rounded-xl bg-vt-navy hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer shrink-0">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                        <span>Aggiorna scioperi</span>
+                    </button>
+                </div>
+
+                <!-- Filtri identici al portale MIT (di default: Ferroviario, ma selezionabili tutti) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-slate-100">
+                    <div>
+                        <label for="strikesSectorSelect" class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Settore</label>
+                        <select id="strikesSectorSelect" onchange="renderMitStrikes()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold">
+                            <option value="ALL_RAIL" selected>Ferroviario (tutti i comparti ferrovia)</option>
+                            <option value="ALL">Tutti i settori (MIT completo)</option>
+                            <option value="Ferroviario">Solo "Ferroviario"</option>
+                            <option value="Appalti ferroviari">Appalti ferroviari</option>
+                            <option value="Trasporto merci">Trasporto merci</option>
+                            <option value="Trasporto pubblico locale">Trasporto pubblico locale</option>
+                            <option value="Aereo">Aereo</option>
+                            <option value="Marittimo">Marittimo</option>
+                            <option value="Generale">Generale</option>
+                            <option value="Plurisettoriale">Plurisettoriale</option>
+                            <option value="Circolazione e sicurezza stradale">Circolazione e sicurezza stradale</option>
+                            <option value="Elicotteri">Elicotteri</option>
+                            <option value="Ncc">Ncc</option>
+                            <option value="Taxi">Taxi</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="strikesRelevanceSelect" class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Rilevanza</label>
+                        <select id="strikesRelevanceSelect" onchange="renderMitStrikes()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold">
+                            <option value="ALL">Tutte le rilevanze</option>
+                            <option value="Nazionale">Nazionale</option>
+                            <option value="Interregionale">Interregionale</option>
+                            <option value="Regionale">Regionale</option>
+                            <option value="Territoriale">Territoriale</option>
+                            <option value="Provinciale">Provinciale</option>
+                            <option value="Locale">Locale</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="strikesStatusSelect" class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Periodo</label>
+                        <select id="strikesStatusSelect" onchange="renderMitStrikes()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold">
+                            <option value="UPCOMING" selected>In corso e futuri</option>
+                            <option value="ALL">Tutti quelli sul portale MIT</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="strikesSearchInput" class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Cerca per nome, categoria o ente</label>
+                        <input type="text" id="strikesSearchInput" oninput="renderMitStrikes()" placeholder="Es. Trenitalia, RFI, Trenord, COBAS..."
+                            class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold">
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="resetStrikesFilters()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+                            Solo Ferroviario (Default)
+                        </button>
+                        <button type="button" onclick="showAllMitSectors()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer">
+                            Mostra tutti i settori MIT
+                        </button>
+                    </div>
+                    <span id="strikesResultCount" class="text-xs font-semibold text-slate-500"></span>
+                </div>
+            </div>
+
+            <div id="strikesListContainer" class="space-y-3"></div>
+        </section>
+
+        <!-- ================================================================= -->
         <!-- SEZIONE 3: LEGENDA COLORI & GUIDA COMPLETA                        -->
         <!-- ================================================================= -->
         <section id="section-legend" class="hidden space-y-5">
@@ -1222,6 +1315,56 @@
     </main>
 
     <!-- ===================================================================== -->
+    <!-- FOOTER GLOBALE: DIRITTI, DISCLAIMER E FONTI API UTILIZZATE            -->
+    <!-- ===================================================================== -->
+    <footer class="mt-auto border-t border-slate-200 bg-white/95 text-slate-600">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 space-y-2.5 text-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <p class="font-semibold text-slate-700">
+                    © <span id="footerYear">2026</span> <strong id="footerSiteName">Treni.Live</strong> — Tutti i diritti riservati.
+                    <span id="footerIndependentNotice" class="font-normal text-slate-500">
+                        Sito indipendente: non siamo il sito ufficiale di Trenitalia, RFI, Italo, Trenord, Tper o di altri operatori ferroviari.
+                    </span>
+                </p>
+                <span class="text-[11px] font-semibold text-slate-500 shrink-0">
+                    Creato da <span class="text-vt-navy font-bold">MrLemon_</span>
+                </span>
+            </div>
+            <div class="pt-2 border-t border-slate-100 text-[11px] text-slate-500 leading-relaxed">
+                <span class="font-bold text-slate-700">Fonti dati e API utilizzate:</span>
+                <span id="footerDataSources">ViaggiaTreno &amp; Trenitalia (orari, andamento treni, soluzioni di viaggio, notizie infomobilità e lavori programmati) •
+                RFI — Rete Ferroviaria Italiana (monitor arrivi e partenze di stazione) •
+                MIT — Ministero delle Infrastrutture e dei Trasporti (<a href="https://scioperi.mit.gov.it/mit2/public/scioperi" target="_blank" rel="noopener" class="underline hover:text-vt-red">scioperi.mit.gov.it</a>, calendario ufficiale scioperi).
+                Tutti i marchi citati appartengono ai rispettivi proprietari.</span>
+            </div>
+        </div>
+    </footer>
+    <!-- POP-UP DETTAGLI SCIOPERO MIT (come click sulla riga su scioperi.mit.gov.it) -->
+    <div id="strikeDetailModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeStrikeDetailModal()">
+        <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="calendar-off" class="w-5 h-5 text-rose-400"></i>
+                    <h3 class="font-bold text-base">Scheda Dettaglio Sciopero (MIT)</h3>
+                </div>
+                <button onclick="closeStrikeDetailModal()" class="p-1.5 rounded-lg hover:bg-slate-800 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="strikeDetailBody" class="p-5 sm:p-6 space-y-4 max-h-[78vh] overflow-y-auto text-sm"></div>
+            <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+                <a href="https://scioperi.mit.gov.it/scioperi" target="_blank" rel="noopener" class="text-xs font-bold text-vt-navy hover:underline flex items-center gap-1">
+                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                    <span>Apri portale ufficiale MIT</span>
+                </a>
+                <button onclick="closeStrikeDetailModal()" class="px-4 py-2 rounded-xl bg-vt-navy hover:bg-slate-800 text-white font-bold text-xs cursor-pointer">
+                    Chiudi
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
     <!-- POP-UP 1: SCELTA TRENO QUANDO ESISTONO PIÙ CORSE CON LO STESSO NUMERO  -->
     <!-- ===================================================================== -->
     <div id="multiTrainModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
@@ -1361,8 +1504,25 @@
         // =====================================================================
         // 1. INIZIALIZZAZIONE ALL'AVVIO DELLA PAGINA
         // =====================================================================
+        function applyLegalInfo() {
+            const legal = window.APP_CONFIG && window.APP_CONFIG.LEGAL_INFO;
+            const yearEl = document.getElementById("footerYear");
+            if (yearEl) yearEl.textContent = new Date().getFullYear();
+            if (!legal) return;
+            const siteEl = document.getElementById("footerSiteName");
+            const noticeEl = document.getElementById("footerIndependentNotice");
+            const sourcesEl = document.getElementById("footerDataSources");
+            if (siteEl && legal.SITE_NAME) siteEl.textContent = legal.SITE_NAME;
+            if (noticeEl && legal.INDEPENDENT_NOTICE) noticeEl.textContent = legal.INDEPENDENT_NOTICE;
+            if (sourcesEl && legal.DATA_SOURCES) sourcesEl.textContent = legal.DATA_SOURCES;
+        }
+
+        // =====================================================================
+        // 1. INIZIALIZZAZIONE ALL'AVVIO DELLA PAGINA
+        // =====================================================================
         document.addEventListener("DOMContentLoaded", async () => {
             lucide.createIcons();
+            applyLegalInfo();
             loadSettings();
             await applyLanguage(STATE.settings.language);
             populateLanguageDropdown();
@@ -1655,7 +1815,7 @@
             STATE.currentSection = secName;
             closeSideDrawer();
 
-            ["home", "history", "news", "works", "legend", "settings"].forEach(s => {
+            ["home", "history", "news", "works", "strikes", "legend", "settings"].forEach(s => {
                 const el = document.getElementById(`section-${s}`);
                 const navBtn = document.getElementById(`nav-${s}`);
                 if (el) {
@@ -1684,9 +1844,16 @@
                     ? "flex items-center gap-1.5 px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 bg-slate-800/80 text-sky-300 border-sky-400 whitespace-nowrap cursor-pointer"
                     : "flex items-center gap-1.5 px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-sky-300/90 hover:text-sky-200 whitespace-nowrap cursor-pointer";
             }
+            const strikesTab = document.getElementById("tab-strikes-shortcut");
+            if (strikesTab) {
+                strikesTab.className = secName === "strikes"
+                    ? "flex items-center gap-1.5 px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 bg-slate-800/80 text-rose-300 border-rose-400 whitespace-nowrap cursor-pointer"
+                    : "flex items-center gap-1.5 px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-rose-300/90 hover:text-rose-200 whitespace-nowrap cursor-pointer";
+            }
 
             if (secName === "news") loadTrenitaliaNews(false);
             if (secName === "works") loadPlannedWorks(false);
+            if (secName === "strikes") loadMitStrikes(false);
         }
 
         function switchHomeTab(tabName) {
@@ -4342,6 +4509,245 @@
                 </details>
             `).join("");
             lucide.createIcons();
+        }
+
+        const STRIKES_STATE = { items: [] };
+
+        function parseMitStrikesHtml(pagesHtml) {
+            const parsed = [];
+            const seenKeys = new Set();
+
+            const parseItDateToMs = (str) => {
+                const m = String(str || "").match(/\b(\d{2})\/(\d{2})\/(\d{4})\b/);
+                if (!m) return 0;
+                return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), 23, 59, 59).getTime();
+            };
+
+            for (const htmlText of pagesHtml) {
+                const doc = new DOMParser().parseFromString(htmlText, "text/html");
+                const rows = [...doc.querySelectorAll("table tbody tr")];
+
+                for (const tr of rows) {
+                    const cells = [...tr.querySelectorAll("td")].map(td => td.textContent.replace(/\s+/g, " ").trim());
+                    if (cells.length < 7) continue;
+
+                    // Ordine esatto colonne scioperi.mit.gov.it:
+                    // [0] Inizio | [1] Fine | [2] Sindacato | [3] Settore | [4] Categoria | [5] Modalità | [6] Rilevanza | [7] Data proclamazione | [8] Data e ora Ricezione
+                    const startDate = cells[0] || "";
+                    const endDate = cells[1] || startDate;
+                    const union = cells[2] || "";
+                    const sector = cells[3] || "";
+                    const category = cells[4] || "";
+                    const modality = cells[5] || "";
+                    const relevance = cells[6] || "";
+                    const proclamationDate = cells[7] || "";
+                    const receptionDateTime = cells[8] || "";
+
+                    if (!startDate && !union) continue;
+
+                    // Estrai eventuali attributi extra o testi nascosti nella riga (come nel modale del MIT)
+                    const extraAttrs = {};
+                    for (const attr of tr.attributes) {
+                        if (attr.name.startsWith("data-") && attr.value && attr.value.trim()) {
+                            extraAttrs[attr.name.replace(/^data-/, "")] = attr.value.trim();
+                        }
+                    }
+                    const hiddenNotes = [...tr.querySelectorAll("[hidden], .d-none, .sr-only")]
+                        .map(el => el.textContent.replace(/\s+/g, " ").trim())
+                        .filter(Boolean)
+                        .join(" • ");
+
+                    const dedupKey = `${startDate}|${endDate}|${union}|${sector}|${category}|${modality}`;
+                    if (seenKeys.has(dedupKey)) continue;
+                    seenKeys.add(dedupKey);
+
+                    const endMs = parseItDateToMs(endDate) || parseItDateToMs(startDate);
+                    const fullText = `${startDate} ${endDate} ${union} ${sector} ${category} ${modality} ${relevance} ${proclamationDate} ${receptionDateTime} ${hiddenNotes}`;
+
+                    parsed.push({
+                        id: parsed.length,
+                        startDate,
+                        endDate,
+                        endMs,
+                        union,
+                        sector,
+                        category,
+                        modality,
+                        relevance,
+                        proclamationDate,
+                        receptionDateTime,
+                        hiddenNotes,
+                        extraAttrs,
+                        isRevoked: /revoc|differit|sospes/i.test(fullText),
+                        searchHay: fullText.toLowerCase()
+                    });
+                }
+            }
+            return parsed;
+        }
+
+        async function loadMitStrikes(showFeedback = false) {
+            const box = document.getElementById("strikesListContainer");
+            box.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500">Caricamento calendario completo dal portale MIT...</div>`;
+
+            try {
+                const res = await fetch(`${getProxyRoot()}/api/mit/strikes`);
+                const json = await res.json();
+                const pages = Array.isArray(json.pages) ? json.pages : (json.html ? [json.html] : []);
+                if (!res.ok || !json.ok || !pages.length) throw new Error("Risposta MIT non valida");
+
+                STRIKES_STATE.items = parseMitStrikesHtml(pages);
+                document.getElementById("strikesLastUpdateLabel").textContent =
+                    `${t("last_sync_prefix")} ${new Date(json.fetchedAt || Date.now()).toLocaleTimeString("it-IT")} (${STRIKES_STATE.items.length} scioperi totali sul portale MIT)`;
+                renderMitStrikes();
+                if (showFeedback) showToast(`Caricati ${STRIKES_STATE.items.length} scioperi dal portale MIT`, "success");
+            } catch (_) {
+                box.innerHTML = `<div class="bg-white rounded-2xl border border-amber-200 p-6 text-center text-sm text-slate-600">Impossibile recuperare gli scioperi da scioperi.mit.gov.it in questo momento.</div>`;
+            }
+        }
+
+        function renderMitStrikes() {
+            const box = document.getElementById("strikesListContainer");
+            const countEl = document.getElementById("strikesResultCount");
+            const sector = document.getElementById("strikesSectorSelect").value;
+            const relevance = document.getElementById("strikesRelevanceSelect").value;
+            const status = document.getElementById("strikesStatusSelect").value;
+            const query = document.getElementById("strikesSearchInput").value.trim().toLowerCase();
+            const nowMs = Date.now();
+
+            const filtered = STRIKES_STATE.items.filter(it => {
+                const secLow = it.sector.toLowerCase();
+                if (sector === "ALL_RAIL") {
+                    const isRail = secLow.includes("ferrovi") || secLow === "trasporto merci" || it.searchHay.includes("ferrovi");
+                    if (!isRail) return false;
+                } else if (sector !== "ALL") {
+                    if (secLow !== sector.toLowerCase()) return false;
+                }
+
+                if (relevance !== "ALL" && it.relevance.toLowerCase() !== relevance.toLowerCase()) return false;
+                if (status === "UPCOMING" && it.endMs && it.endMs < nowMs) return false;
+                if (query && !it.searchHay.includes(query)) return false;
+                return true;
+            });
+
+            if (countEl) {
+                countEl.textContent = `${filtered.length} scioperi mostrati (su ${STRIKES_STATE.items.length} totali MIT)`;
+            }
+
+            if (!filtered.length) {
+                box.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-500 space-y-3">
+                        <p>Nessuno sciopero trovato con i filtri selezionati.</p>
+                        <button type="button" onclick="showAllMitSectors()" class="px-4 py-2 rounded-xl bg-vt-navy text-white text-xs font-bold cursor-pointer">
+                            Mostra tutti i settori MIT (${STRIKES_STATE.items.length})
+                        </button>
+                    </div>`;
+                return;
+            }
+
+            box.innerHTML = filtered.map(it => {
+                const isNational = it.relevance.toLowerCase() === "nazionale";
+                const borderCls = it.isRevoked
+                    ? "border-l-slate-400 opacity-75"
+                    : (isNational ? "border-l-vt-red" : "border-l-amber-500");
+
+                return `
+                    <article onclick="openStrikeDetailModal(${it.id})" class="bg-white rounded-2xl border border-slate-200 hover:border-vt-navy/40 border-l-4 ${borderCls} p-4 sm:p-5 shadow-sm hover:shadow-md transition cursor-pointer space-y-2 group">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                                <span class="px-2.5 py-0.5 rounded bg-slate-900 text-white font-mono">
+                                    ${escapeHtml(it.startDate)}${it.endDate && it.endDate !== it.startDate ? ` → ${escapeHtml(it.endDate)}` : ""}
+                                </span>
+                                <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800">${escapeHtml(it.sector || "N/D")}</span>
+                                <span class="px-2 py-0.5 rounded ${isNational ? "bg-red-600 text-white" : "bg-amber-100 text-amber-900"}">${escapeHtml(it.relevance || "N/D")}</span>
+                                ${it.isRevoked ? `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 uppercase">Revocato / Differito</span>` : ""}
+                            </div>
+                            <span class="text-xs font-bold text-vt-navy group-hover:text-vt-red flex items-center gap-1">
+                                <span>Dettagli</span>
+                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                            </span>
+                        </div>
+                        <h3 class="font-extrabold text-sm sm:text-base text-slate-900">${escapeHtml(it.union)}</h3>
+                        ${it.category ? `<p class="text-xs font-semibold text-slate-600">${escapeHtml(it.category)}</p>` : ""}
+                        ${it.modality ? `<p class="text-xs text-slate-700"><strong class="text-slate-900">Modalità:</strong> ${escapeHtml(it.modality)}</p>` : ""}
+                    </article>
+                `;
+            }).join("");
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function openStrikeDetailModal(strikeId) {
+            const it = STRIKES_STATE.items.find(x => x.id === strikeId);
+            if (!it) return;
+
+            const extraEntries = Object.entries(it.extraAttrs || {});
+            const body = document.getElementById("strikeDetailBody");
+            body.innerHTML = `
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-3 py-1 rounded-lg bg-slate-900 text-white font-mono text-xs font-bold">
+                        Dal ${escapeHtml(it.startDate)} al ${escapeHtml(it.endDate)}
+                    </span>
+                    <span class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 text-xs font-bold">${escapeHtml(it.sector)}</span>
+                    <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold">${escapeHtml(it.relevance)}</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs">
+                    <div class="sm:col-span-2">
+                        <span class="block text-[11px] font-bold uppercase text-slate-400">Organizzazione Sindacale</span>
+                        <span class="font-extrabold text-sm text-slate-900">${escapeHtml(it.union)}</span>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <span class="block text-[11px] font-bold uppercase text-slate-400">Categoria / Personale interessato</span>
+                        <span class="font-semibold text-slate-800">${escapeHtml(it.category || "Non specificata")}</span>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <span class="block text-[11px] font-bold uppercase text-slate-400">Modalità ed orari</span>
+                        <span class="font-semibold text-slate-800">${escapeHtml(it.modality || "Non specificata")}</span>
+                    </div>
+                    <div>
+                        <span class="block text-[11px] font-bold uppercase text-slate-400">Data proclamazione</span>
+                        <span class="font-mono font-bold text-slate-800">${escapeHtml(it.proclamationDate || "N/D")}</span>
+                    </div>
+                    <div>
+                        <span class="block text-[11px] font-bold uppercase text-slate-400">Data e ora ricezione MIT</span>
+                        <span class="font-mono font-bold text-slate-800">${escapeHtml(it.receptionDateTime || "N/D")}</span>
+                    </div>
+                    ${it.hiddenNotes ? `
+                        <div class="sm:col-span-2 pt-2 border-t border-slate-200">
+                            <span class="block text-[11px] font-bold uppercase text-slate-400">Note aggiuntive MIT</span>
+                            <span class="font-semibold text-slate-800">${escapeHtml(it.hiddenNotes)}</span>
+                        </div>` : ""}
+                    ${extraEntries.map(([k, v]) => `
+                        <div class="sm:col-span-2">
+                            <span class="block text-[11px] font-bold uppercase text-slate-400">${escapeHtml(k)}</span>
+                            <span class="font-semibold text-slate-800">${escapeHtml(v)}</span>
+                        </div>`).join("")}
+                </div>
+            `;
+
+            document.getElementById("strikeDetailModal").classList.remove("hidden");
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function closeStrikeDetailModal() {
+            document.getElementById("strikeDetailModal").classList.add("hidden");
+        }
+
+        function resetStrikesFilters() {
+            document.getElementById("strikesSectorSelect").value = "ALL_RAIL";
+            document.getElementById("strikesRelevanceSelect").value = "ALL";
+            document.getElementById("strikesStatusSelect").value = "UPCOMING";
+            document.getElementById("strikesSearchInput").value = "";
+            renderMitStrikes();
+        }
+
+        function showAllMitSectors() {
+            document.getElementById("strikesSectorSelect").value = "ALL";
+            document.getElementById("strikesRelevanceSelect").value = "ALL";
+            document.getElementById("strikesStatusSelect").value = "ALL";
+            document.getElementById("strikesSearchInput").value = "";
+            renderMitStrikes();
         }
 
         async function loadPlannedWorks(showFeedback = false) {

@@ -54,5 +54,12 @@ window.APP_CONFIG = {
     MET: { label: "Metropolitano",  bg: "#0D9488", text: "#FFFFFF", border: "#115E59" },
     SFM: { label: "Servizio Ferrov. Metropolitano", bg: "#0F766E", text: "#FFFFFF", border: "#134E4A" },
     DEFAULT: { label: "Treno",      bg: "#475569", text: "#FFFFFF", border: "#334155" }
+  },
+
+  // 7. NOTE LEGALI E FONTI DATI (Footer globale)
+  LEGAL_INFO: {
+    SITE_NAME: "Treni.Live",
+    INDEPENDENT_NOTICE: "Sito indipendente: non siamo il sito ufficiale di Trenitalia, RFI, Italo, Trenord, Tper o di altri operatori ferroviari.",
+    DATA_SOURCES: "ViaggiaTreno, Trenitalia, RFI (Rete Ferroviaria Italiana) e Ministero delle Infrastrutture e dei Trasporti (scioperi.mit.gov.it)."
   }
 };
