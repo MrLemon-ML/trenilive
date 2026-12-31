@@ -290,3 +290,10 @@ VIAGGIATRENO LIVE - LOG DI SVILUPPO E ARCHITETTURA
   paginazione Precedente/Successiva collegata a ?page= su /api/mit/strikes
   quando la pagina raggiunge il limite di 100 scioperi.
 ========================================================================
+========================================================================
+[2026-12-31] Cache in memoria (server.js):
+- Aggiunta cache RAM con TTL e limite 500 voci (pulizia ogni 5 min).
+- Cache su proxy ViaggiaTreno (5s), monitor RFI (10s), autocomplete
+  stazioni (10 min), news, lavori programmati e scioperi MIT (30 min).
+- Header X-Cache HIT/MISS per verificare la cache.
+========================================================================

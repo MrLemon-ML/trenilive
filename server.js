@@ -34,6 +34,43 @@ const MIME_TYPES = {
   ".ico": "image/x-icon",
 };
 
+// ============================================================================
+// CACHE IN MEMORIA CON SCADENZA (TTL) E LIMITE MASSIMO DI ELEMENTI
+// ============================================================================
+const apiCache = new Map();
+const MAX_CACHE_ENTRIES = 500;
+
+function getCache(key) {
+  const entry = apiCache.get(key);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    apiCache.delete(key);
+    return null;
+  }
+  return entry;
+}
+
+function setCache(key, body, contentType, ttlMs, status = 200) {
+  if (apiCache.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = apiCache.keys().next().value;
+    apiCache.delete(oldestKey);
+  }
+  apiCache.set(key, {
+    body,
+    contentType,
+    status,
+    expiresAt: Date.now() + ttlMs
+  });
+}
+
+// Pulizia automatica ogni 5 minuti delle voci scadute
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, entry] of apiCache.entries()) {
+    if (now > entry.expiresAt) apiCache.delete(key);
+  }
+}, 5 * 60 * 1000).unref();
+
 function isAllowedOrigin(req) {
   const origin = req.headers.origin;
   if (!origin) return true; // richieste same-origin senza header Origin (es. curl, navigazione diretta)
@@ -193,12 +230,19 @@ http.createServer(async (req, res) => {
     }
   }
 
-  // 2) PROXY API VIAGGIATRENO
+  // 2) PROXY API VIAGGIATRENO (con cache 5s)
   if (url.pathname.startsWith(PROXY_VT_PREFIX)) {
     if (req.method !== "GET") return sendJson(res, 405, { error: "Metodo non consentito" }, cors.headers);
     const dynamicPath = url.pathname.slice(PROXY_VT_PREFIX.length);
     if (!dynamicPath || dynamicPath.includes("..")) {
       return sendJson(res, 400, { error: "Endpoint mancante o non valido" }, cors.headers);
+    }
+
+    const cacheKey = `vt:${dynamicPath}${url.search}`;
+    const cached = getCache(cacheKey);
+    if (cached) {
+      res.writeHead(cached.status, { ...cors.headers, "Content-Type": cached.contentType, "X-Cache": "HIT" });
+      return res.end(cached.body);
     }
 
     try {
@@ -210,29 +254,42 @@ http.createServer(async (req, res) => {
       });
 
       if (upstream.status === 204) {
+        setCache(cacheKey, "", "text/plain", 5000, 204);
         res.writeHead(204, cors.headers);
         return res.end();
       }
 
       const trimmed = (await upstream.text()).trim();
-      if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
-        res.writeHead(upstream.status, { ...cors.headers, "Content-Type": "application/json; charset=utf-8" });
-        return res.end(trimmed);
+      let responseBody = trimmed;
+      if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) {
+        const lines = trimmed ? trimmed.split(/\r?\n/).filter(Boolean) : [];
+        responseBody = JSON.stringify({ raw: trimmed, lines });
       }
 
-      const lines = trimmed ? trimmed.split(/\r?\n/).filter(Boolean) : [];
-      return sendJson(res, upstream.status, { raw: trimmed, lines }, cors.headers);
+      if (upstream.ok) {
+        setCache(cacheKey, responseBody, "application/json; charset=utf-8", 5000, upstream.status);
+      }
+      res.writeHead(upstream.status, { ...cors.headers, "Content-Type": "application/json; charset=utf-8", "X-Cache": "MISS" });
+      return res.end(responseBody);
     } catch (err) {
       return sendJson(res, 502, { error: "Errore upstream ViaggiaTreno", details: err.message }, cors.headers);
     }
   }
 
-  // 4) NOTIZIE INFOMOBILITÀ TRENITALIA
+  // 4) NOTIZIE INFOMOBILITÀ TRENITALIA (cache 30 minuti)
   if (url.pathname === "/api/trenitalia/news" && req.method === "GET") {
+    const cacheKey = "ti:news";
+    const cached = getCache(cacheKey);
+    if (cached) {
+      res.writeHead(200, { ...cors.headers, "Content-Type": cached.contentType, "X-Cache": "HIT" });
+      return res.end(cached.body);
+    }
     try {
       const html = await fetchTrenitaliaPage(TRENITALIA_NEWS_URL);
-      res.writeHead(200, { ...cors.headers, "Content-Type": "application/json; charset=utf-8" });
-      return res.end(JSON.stringify({ ok: true, fetchedAt: Date.now(), html }));
+      const jsonOut = JSON.stringify({ ok: true, fetchedAt: Date.now(), html });
+      setCache(cacheKey, jsonOut, "application/json; charset=utf-8", 30 * 60 * 1000);
+      res.writeHead(200, { ...cors.headers, "Content-Type": "application/json; charset=utf-8", "X-Cache": "MISS" });
+      return res.end(jsonOut);
     } catch (err) {
       return sendJson(res, 502, { ok: false, error: err.message }, cors.headers);
     }
@@ -256,6 +313,13 @@ http.createServer(async (req, res) => {
       const dataStart = toItDate(url.searchParams.get("from"), fmt(now));
       const dataEnd = toItDate(url.searchParams.get("to"), fmt(nextWeek));
 
+      const cacheKey = `ti:works:${dataStart}:${dataEnd}`;
+      const cached = getCache(cacheKey);
+      if (cached) {
+        res.writeHead(200, { ...cors.headers, "Content-Type": cached.contentType, "X-Cache": "HIT" });
+        return res.end(cached.body);
+      }
+
       const WORKS_JSON_URL = "https://www.trenitalia.com/content/trenitalia/it/informazioni/lavori-programmati/jcr:content/root/content_parsys/scheduled_works_list.works.json";
       const upstream = await fetch(WORKS_JSON_URL, {
         method: "POST",
@@ -271,8 +335,10 @@ http.createServer(async (req, res) => {
       if (!upstream.ok) throw new Error(`HTTP ${upstream.status}`);
       const data = await upstream.json();
       const items = Array.isArray(data) ? data : [];
-      res.writeHead(200, { ...cors.headers, "Content-Type": "application/json; charset=utf-8" });
-      return res.end(JSON.stringify({ ok: true, fetchedAt: Date.now(), items }));
+      const jsonOut = JSON.stringify({ ok: true, fetchedAt: Date.now(), items });
+      setCache(cacheKey, jsonOut, "application/json; charset=utf-8", 30 * 60 * 1000);
+      res.writeHead(200, { ...cors.headers, "Content-Type": "application/json; charset=utf-8", "X-Cache": "MISS" });
+      return res.end(jsonOut);
     } catch (err) {
       return sendJson(res, 502, { ok: false, error: err.message }, cors.headers);
     }
@@ -282,6 +348,12 @@ http.createServer(async (req, res) => {
   if (url.pathname === "/api/trenitalia/locations" && req.method === "GET") {
     const q = (url.searchParams.get("name") || "").trim();
     if (!q) return sendJson(res, 200, [], cors.headers);
+    const cacheKey = `ti:loc:${q.toLowerCase()}`;
+    const cached = getCache(cacheKey);
+    if (cached) {
+      res.writeHead(200, { ...cors.headers, "Content-Type": cached.contentType, "X-Cache": "HIT" });
+      return res.end(cached.body);
+    }
     try {
       const target = `${UPSTREAM_TRENITALIA}/locations/search?name=${encodeURIComponent(q)}&limit=20`;
       const upstream = await fetch(target, {
@@ -292,7 +364,10 @@ http.createServer(async (req, res) => {
         signal: AbortSignal.timeout(8000)
       });
       const text = await upstream.text();
-      res.writeHead(upstream.status, { ...cors.headers, "Content-Type": "application/json; charset=utf-8" });
+      if (upstream.ok) {
+        setCache(cacheKey, text, "application/json; charset=utf-8", 10 * 60 * 1000);
+      }
+      res.writeHead(upstream.status, { ...cors.headers, "Content-Type": "application/json; charset=utf-8", "X-Cache": "MISS" });
       return res.end(text);
     } catch (err) {
       return sendJson(res, 200, [], cors.headers);
@@ -352,6 +427,13 @@ http.createServer(async (req, res) => {
       }
       if (!/^\d+$/.test(placeId)) {
         return sendJson(res, 404, { ok: false, error: "Stazione non trovata nel monitor RFI" }, cors.headers);
+      }
+
+      const cacheKey = `rfi:${placeId}:${isArrivals ? "A" : "P"}`;
+      const cached = getCache(cacheKey);
+      if (cached) {
+        res.writeHead(200, { ...cors.headers, "Content-Type": cached.contentType, "X-Cache": "HIT" });
+        return res.end(cached.body);
       }
 
       const target = `${RFI_MONITOR_BASE}?PlaceId=${encodeURIComponent(placeId)}&Arrivals=${isArrivals ? "True" : "False"}`;
@@ -416,8 +498,10 @@ http.createServer(async (req, res) => {
         });
       }
 
-      res.writeHead(200, { ...cors.headers, "Content-Type": "application/json; charset=utf-8" });
-      return res.end(JSON.stringify({ ok: true, fetchedAt: Date.now(), placeId, rows }));
+      const jsonOut = JSON.stringify({ ok: true, fetchedAt: Date.now(), placeId, rows });
+      setCache(cacheKey, jsonOut, "application/json; charset=utf-8", 10000); // 10 secondi
+      res.writeHead(200, { ...cors.headers, "Content-Type": "application/json; charset=utf-8", "X-Cache": "MISS" });
+      return res.end(jsonOut);
     } catch (err) {
       return sendJson(res, 502, { ok: false, error: err.message }, cors.headers);
     }
@@ -426,6 +510,12 @@ http.createServer(async (req, res) => {
   // 5b) CALENDARIO SCIOPERI MIT (100 scioperi per pagina + navigazione pagine)
   if (url.pathname === "/api/mit/strikes" && req.method === "GET") {
     const requestedPage = Math.max(1, parseInt(url.searchParams.get("page") || "1", 10) || 1);
+    const cacheKey = `mit:strikes:${requestedPage}`;
+    const cached = getCache(cacheKey);
+    if (cached) {
+      res.writeHead(200, { ...cors.headers, "Content-Type": cached.contentType, "X-Cache": "HIT" });
+      return res.end(cached.body);
+    }
     let lastErr = null;
 
     for (const baseUrl of MIT_STRIKES_URLS) {
@@ -437,8 +527,7 @@ http.createServer(async (req, res) => {
             html.includes(`page=${requestedPage + 1}`) ||
             /rel=["']next["']|aria-label=["'][^"']*next/i.test(html);
 
-          res.writeHead(200, { ...cors.headers, "Content-Type": "application/json; charset=utf-8" });
-          return res.end(JSON.stringify({
+          const jsonOut = JSON.stringify({
             ok: true,
             fetchedAt: Date.now(),
             sourceUrl: pageUrl,
@@ -446,7 +535,10 @@ http.createServer(async (req, res) => {
             perPage: 100,
             hasNextPage,
             pages: [html]
-          }));
+          });
+          setCache(cacheKey, jsonOut, "application/json; charset=utf-8", 30 * 60 * 1000);
+          res.writeHead(200, { ...cors.headers, "Content-Type": "application/json; charset=utf-8", "X-Cache": "MISS" });
+          return res.end(jsonOut);
         }
       } catch (err) {
         lastErr = err;
