@@ -3893,15 +3893,21 @@
                     ? formatStopTimeBlock("Part.", f.partenza_teorica, f.partenzaReale, delay, passed, false, suppressed)
                     : "";
 
-                // Binario (usa arrivo per destinazione/fermate, partenza per origine)
-                const progBin = isFirst
-                    ? (f.binarioProgrammatoPartenzaDescrizione || f.binarioProgrammatoArrivoDescrizione || "")
-                    : (f.binarioProgrammatoArrivoDescrizione || f.binarioProgrammatoPartenzaDescrizione || "");
-                const effBin = isFirst
-                    ? (f.binarioEffettivoPartenzaDescrizione || f.binarioEffettivoArrivoDescrizione || "")
-                    : (f.binarioEffettivoArrivoDescrizione || f.binarioEffettivoPartenzaDescrizione || "");
+                // Binari separati: arrivo (fermate intermedie e capolinea) e partenza (origine e intermedie)
+                const arrProgBin = f.binarioProgrammatoArrivoDescrizione || "";
+                const arrEffBin = f.binarioEffettivoArrivoDescrizione || "";
+                const depProgBin = f.binarioProgrammatoPartenzaDescrizione || "";
+                const depEffBin = f.binarioEffettivoPartenzaDescrizione || "";
 
-                const binHtml = renderPlatformBadge(progBin, effBin, false);
+                const arrBinBadge = !isFirst ? renderPlatformBadge(arrProgBin, arrEffBin, false) : "";
+                const depBinBadge = !isLast ? renderPlatformBadge(depProgBin, depEffBin, false) : "";
+
+                const platformsHtml = `
+                    <div class="flex flex-col items-end gap-1 text-[11px]">
+                        ${arrBinBadge ? `<div class="inline-flex items-center gap-1.5"><span class="font-semibold text-slate-500">Arr.</span>${arrBinBadge}</div>` : ""}
+                        ${depBinBadge ? `<div class="inline-flex items-center gap-1.5"><span class="font-semibold text-slate-500">Part.</span>${depBinBadge}</div>` : ""}
+                    </div>
+                `;
                 const extra = !suppressed && isStopExtra(f, idx, fermate.length, extraStopsSet);
 
                 const rowStyle = suppressed
@@ -3953,7 +3959,7 @@
                         </div>
                         <div class="flex items-center justify-end gap-2 shrink-0">
                             ${getStopExecutiveBadge(td, f)}
-                            ${binHtml}
+                            ${platformsHtml}
                         </div>
                     </div>
                 `;

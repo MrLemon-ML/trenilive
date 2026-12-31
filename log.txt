@@ -228,3 +228,12 @@ VIAGGIATRENO LIVE - LOG DI SVILUPPO E ARCHITETTURA
 - Reso cliccabile #modalTrainBadge nell'header di #trainModal in index.html.
 - Aggiunto copyActiveTrainNumber() con copia tramite copyTextFallback() e
   notifica toast di conferma.
+
+========================================================================
+[2026-12-31] Binari di arrivo e partenza distinti nel dettaglio treno:
+- In index.html (renderTrainModalContent), separati i campi
+  binarioProgrammatoArrivoDescrizione/binarioEffettivoArrivoDescrizione
+  e binarioProgrammatoPartenzaDescrizione/binarioEffettivoPartenzaDescrizione.
+- Mostrati i badge "Arr." e "Part." per ciascuna fermata (rispettando
+  origine con sola partenza e capolinea con solo arrivo).
+========================================================================
