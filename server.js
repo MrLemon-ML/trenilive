@@ -423,28 +423,29 @@ http.createServer(async (req, res) => {
     }
   }
 
-  // 5b) CALENDARIO SCIOPERI MIT (tutti i settori, fino a 100+ righe per pagina)
+  // 5b) CALENDARIO SCIOPERI MIT (100 scioperi per pagina + navigazione pagine)
   if (url.pathname === "/api/mit/strikes" && req.method === "GET") {
+    const requestedPage = Math.max(1, parseInt(url.searchParams.get("page") || "1", 10) || 1);
     let lastErr = null;
+
     for (const baseUrl of MIT_STRIKES_URLS) {
       try {
-        const pagesHtml = [];
-        // Scarica pagina 1 (100 righe) ed eventuali pagine successive se presenti
-        for (let page = 1; page <= 5; page++) {
-          const pageUrl = page === 1 ? baseUrl : `${baseUrl}&page=${page}`;
-          const html = await fetchTrenitaliaPage(pageUrl);
-          if (!html || html.length < 500) break;
-          pagesHtml.push(html);
-          // Se non c'è link alla pagina successiva, fermati
-          if (!html.includes(`page=${page + 1}`)) break;
-        }
-        if (pagesHtml.length) {
+        const pageUrl = requestedPage === 1 ? baseUrl : `${baseUrl}&page=${requestedPage}`;
+        const html = await fetchTrenitaliaPage(pageUrl);
+        if (html && html.length > 500) {
+          const hasNextPage =
+            html.includes(`page=${requestedPage + 1}`) ||
+            /rel=["']next["']|aria-label=["'][^"']*next/i.test(html);
+
           res.writeHead(200, { ...cors.headers, "Content-Type": "application/json; charset=utf-8" });
           return res.end(JSON.stringify({
             ok: true,
             fetchedAt: Date.now(),
-            sourceUrl: baseUrl,
-            pages: pagesHtml
+            sourceUrl: pageUrl,
+            page: requestedPage,
+            perPage: 100,
+            hasNextPage,
+            pages: [html]
           }));
         }
       } catch (err) {

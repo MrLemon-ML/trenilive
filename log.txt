@@ -273,3 +273,20 @@ VIAGGIATRENO LIVE - LOG DI SVILUPPO E ARCHITETTURA
 - Aggiunta scheda dettaglio al click su ogni sciopero (Categoria,
   Sindacato, Modalità, Rilevanza, Data proclamazione, Ricezione MIT).
 ========================================================================
+========================================================================
+[2026-12-31] Dettaglio sciopero MIT allineato al modale ufficiale:
+- Rimossi attributi bs-toggle e bs-target dai dettagli sciopero MIT e aggiunti
+  Stato, Provincia, Regione e riquadro Note / Dettagli aggiuntivi.
+========================================================================
+========================================================================
+[2026-12-31] Filtri Scioperi allineati al MIT:
+- Allineati i filtri Settore e Rilevanza della sezione Scioperi alle voci
+  ufficiali MIT (rimosso il doppione Ferroviario e aggiunti Aziendale,
+  Da definire e Provinciale).
+========================================================================
+========================================================================
+[2026-12-31] Paginazione Scioperi MIT:
+- Rimosso il filtro Periodo (assente sul portale MIT) e aggiunta la
+  paginazione Precedente/Successiva collegata a ?page= su /api/mit/strikes
+  quando la pagina raggiunge il limite di 100 scioperi.
+========================================================================

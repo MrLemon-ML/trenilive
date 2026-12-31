@@ -946,47 +946,41 @@
                 </div>
 
                 <!-- Filtri identici al portale MIT (di default: Ferroviario, ma selezionabili tutti) -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-slate-100">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-3 border-t border-slate-100">
                     <div>
                         <label for="strikesSectorSelect" class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Settore</label>
                         <select id="strikesSectorSelect" onchange="renderMitStrikes()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold">
-                            <option value="ALL_RAIL" selected>Ferroviario (tutti i comparti ferrovia)</option>
-                            <option value="ALL">Tutti i settori (MIT completo)</option>
-                            <option value="Ferroviario">Solo "Ferroviario"</option>
-                            <option value="Appalti ferroviari">Appalti ferroviari</option>
-                            <option value="Trasporto merci">Trasporto merci</option>
-                            <option value="Trasporto pubblico locale">Trasporto pubblico locale</option>
+                            <option value="ALL">Tutti i settori</option>
                             <option value="Aereo">Aereo</option>
-                            <option value="Marittimo">Marittimo</option>
-                            <option value="Generale">Generale</option>
-                            <option value="Plurisettoriale">Plurisettoriale</option>
+                            <option value="Appalti ferroviari">Appalti ferroviari</option>
                             <option value="Circolazione e sicurezza stradale">Circolazione e sicurezza stradale</option>
                             <option value="Elicotteri">Elicotteri</option>
+                            <option value="Ferroviario" selected>Ferroviario</option>
+                            <option value="Generale">Generale</option>
+                            <option value="Marittimo">Marittimo</option>
                             <option value="Ncc">Ncc</option>
+                            <option value="Plurisettoriale">Plurisettoriale</option>
                             <option value="Taxi">Taxi</option>
+                            <option value="Trasporto merci">Trasporto merci</option>
+                            <option value="Trasporto pubblico locale">Trasporto pubblico locale</option>
                         </select>
                     </div>
                     <div>
                         <label for="strikesRelevanceSelect" class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Rilevanza</label>
                         <select id="strikesRelevanceSelect" onchange="renderMitStrikes()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold">
                             <option value="ALL">Tutte le rilevanze</option>
-                            <option value="Nazionale">Nazionale</option>
+                            <option value="Aziendale">Aziendale</option>
+                            <option value="Da definire">Da definire</option>
                             <option value="Interregionale">Interregionale</option>
+                            <option value="Locale">Locale</option>
+                            <option value="Nazionale">Nazionale</option>
+                            <option value="Provinciale">Provinciale</option>
                             <option value="Regionale">Regionale</option>
                             <option value="Territoriale">Territoriale</option>
-                            <option value="Provinciale">Provinciale</option>
-                            <option value="Locale">Locale</option>
                         </select>
                     </div>
                     <div>
-                        <label for="strikesStatusSelect" class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Periodo</label>
-                        <select id="strikesStatusSelect" onchange="renderMitStrikes()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold">
-                            <option value="UPCOMING" selected>In corso e futuri</option>
-                            <option value="ALL">Tutti quelli sul portale MIT</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label for="strikesSearchInput" class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Cerca per nome, categoria o ente</label>
+                        <label for="strikesSearchInput" class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Cerca per nome o categoria</label>
                         <input type="text" id="strikesSearchInput" oninput="renderMitStrikes()" placeholder="Es. Trenitalia, RFI, Trenord, COBAS..."
                             class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold">
                     </div>
@@ -1006,6 +1000,18 @@
             </div>
 
             <div id="strikesListContainer" class="space-y-3"></div>
+
+            <div id="strikesPaginationBar" class="hidden bg-white rounded-2xl border border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <span id="strikesPageLabel" class="text-xs font-bold text-slate-600 font-mono">Pagina 1</span>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="strikesPrevBtn" onclick="changeStrikesPage(-1)" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:pointer-events-none text-slate-800 text-xs font-bold cursor-pointer">
+                        ← Pagina precedente
+                    </button>
+                    <button type="button" id="strikesNextBtn" onclick="changeStrikesPage(1)" class="px-3.5 py-2 rounded-xl bg-vt-navy hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none text-white text-xs font-bold cursor-pointer">
+                        Pagina successiva →
+                    </button>
+                </div>
+            </div>
         </section>
 
         <!-- ================================================================= -->
@@ -4511,7 +4517,12 @@
             lucide.createIcons();
         }
 
-        const STRIKES_STATE = { items: [] };
+        const STRIKES_STATE = {
+            items: [],
+            page: 1,
+            perPage: 100,
+            hasNextPage: false
+        };
 
         function parseMitStrikesHtml(pagesHtml) {
             const parsed = [];
@@ -4545,11 +4556,15 @@
 
                     if (!startDate && !union) continue;
 
-                    // Estrai eventuali attributi extra o testi nascosti nella riga (come nel modale del MIT)
+                    // Estrai attributi data-* utili, escludendo bs-toggle e bs-target
                     const extraAttrs = {};
+                    const ignoredDataKeys = new Set(["bs-toggle", "bs-target", "toggle", "target"]);
                     for (const attr of tr.attributes) {
-                        if (attr.name.startsWith("data-") && attr.value && attr.value.trim()) {
-                            extraAttrs[attr.name.replace(/^data-/, "")] = attr.value.trim();
+                        if (!attr.name.startsWith("data-")) continue;
+                        const key = attr.name.replace(/^data-/, "").toLowerCase();
+                        if (ignoredDataKeys.has(key)) continue;
+                        if (attr.value && attr.value.trim()) {
+                            extraAttrs[key] = attr.value.trim();
                         }
                     }
                     const hiddenNotes = [...tr.querySelectorAll("[hidden], .d-none, .sr-only")]
@@ -4557,12 +4572,17 @@
                         .filter(Boolean)
                         .join(" • ");
 
+                    const status = extraAttrs.stato || extraAttrs.status || (/revoc|differit|sospes/i.test(modality) ? "Revocato / Differito" : "In Programma");
+                    const province = extraAttrs.provincia || "";
+                    const region = extraAttrs.regione || "";
+                    const notes = extraAttrs.note || extraAttrs.dettagli || hiddenNotes || "";
+
                     const dedupKey = `${startDate}|${endDate}|${union}|${sector}|${category}|${modality}`;
                     if (seenKeys.has(dedupKey)) continue;
                     seenKeys.add(dedupKey);
 
                     const endMs = parseItDateToMs(endDate) || parseItDateToMs(startDate);
-                    const fullText = `${startDate} ${endDate} ${union} ${sector} ${category} ${modality} ${relevance} ${proclamationDate} ${receptionDateTime} ${hiddenNotes}`;
+                    const fullText = `${startDate} ${endDate} ${union} ${sector} ${category} ${modality} ${relevance} ${proclamationDate} ${receptionDateTime} ${hiddenNotes} ${status} ${province} ${region} ${notes}`;
 
                     parsed.push({
                         id: parsed.length,
@@ -4578,6 +4598,10 @@
                         receptionDateTime,
                         hiddenNotes,
                         extraAttrs,
+                        status,
+                        province,
+                        region,
+                        notes,
                         isRevoked: /revoc|differit|sospes/i.test(fullText),
                         searchHay: fullText.toLowerCase()
                     });
@@ -4586,24 +4610,52 @@
             return parsed;
         }
 
-        async function loadMitStrikes(showFeedback = false) {
+        async function loadMitStrikes(showFeedback = false, targetPage = STRIKES_STATE.page) {
             const box = document.getElementById("strikesListContainer");
-            box.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500">Caricamento calendario completo dal portale MIT...</div>`;
+            const pageToLoad = Math.max(1, Number(targetPage) || 1);
+            box.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500">Caricamento pagina ${pageToLoad} dal portale MIT...</div>`;
 
             try {
-                const res = await fetch(`${getProxyRoot()}/api/mit/strikes`);
+                const res = await fetch(`${getProxyRoot()}/api/mit/strikes?page=${pageToLoad}`);
                 const json = await res.json();
                 const pages = Array.isArray(json.pages) ? json.pages : (json.html ? [json.html] : []);
                 if (!res.ok || !json.ok || !pages.length) throw new Error("Risposta MIT non valida");
 
-                STRIKES_STATE.items = parseMitStrikesHtml(pages);
+                const parsed = parseMitStrikesHtml(pages);
+                STRIKES_STATE.items = parsed;
+                STRIKES_STATE.page = Number(json.page) || pageToLoad;
+                STRIKES_STATE.perPage = Number(json.perPage) || 100;
+                STRIKES_STATE.hasNextPage = Boolean(json.hasNextPage) || parsed.length >= STRIKES_STATE.perPage;
+
                 document.getElementById("strikesLastUpdateLabel").textContent =
-                    `${t("last_sync_prefix")} ${new Date(json.fetchedAt || Date.now()).toLocaleTimeString("it-IT")} (${STRIKES_STATE.items.length} scioperi totali sul portale MIT)`;
+                    `${t("last_sync_prefix")} ${new Date(json.fetchedAt || Date.now()).toLocaleTimeString("it-IT")} • Pagina ${STRIKES_STATE.page} (${parsed.length} scioperi)`;
+                updateStrikesPaginationUI();
                 renderMitStrikes();
-                if (showFeedback) showToast(`Caricati ${STRIKES_STATE.items.length} scioperi dal portale MIT`, "success");
+                if (showFeedback) showToast(`Pagina ${STRIKES_STATE.page} aggiornata (${parsed.length} scioperi)`, "success");
             } catch (_) {
                 box.innerHTML = `<div class="bg-white rounded-2xl border border-amber-200 p-6 text-center text-sm text-slate-600">Impossibile recuperare gli scioperi da scioperi.mit.gov.it in questo momento.</div>`;
             }
+        }
+
+        function updateStrikesPaginationUI() {
+            const bar = document.getElementById("strikesPaginationBar");
+            const label = document.getElementById("strikesPageLabel");
+            const prevBtn = document.getElementById("strikesPrevBtn");
+            const nextBtn = document.getElementById("strikesNextBtn");
+            if (!bar) return;
+
+            const showBar = STRIKES_STATE.page > 1 || STRIKES_STATE.hasNextPage || STRIKES_STATE.items.length >= STRIKES_STATE.perPage;
+            bar.classList.toggle("hidden", !showBar);
+            if (label) label.textContent = `Pagina ${STRIKES_STATE.page} (max ${STRIKES_STATE.perPage} per pagina)`;
+            if (prevBtn) prevBtn.disabled = STRIKES_STATE.page <= 1;
+            if (nextBtn) nextBtn.disabled = !STRIKES_STATE.hasNextPage && STRIKES_STATE.items.length < STRIKES_STATE.perPage;
+        }
+
+        function changeStrikesPage(delta) {
+            const nextPage = STRIKES_STATE.page + delta;
+            if (nextPage < 1) return;
+            loadMitStrikes(false, nextPage);
+            document.getElementById("section-strikes")?.scrollIntoView({ behavior: "smooth", block: "start" });
         }
 
         function renderMitStrikes() {
@@ -4611,27 +4663,17 @@
             const countEl = document.getElementById("strikesResultCount");
             const sector = document.getElementById("strikesSectorSelect").value;
             const relevance = document.getElementById("strikesRelevanceSelect").value;
-            const status = document.getElementById("strikesStatusSelect").value;
             const query = document.getElementById("strikesSearchInput").value.trim().toLowerCase();
-            const nowMs = Date.now();
 
             const filtered = STRIKES_STATE.items.filter(it => {
-                const secLow = it.sector.toLowerCase();
-                if (sector === "ALL_RAIL") {
-                    const isRail = secLow.includes("ferrovi") || secLow === "trasporto merci" || it.searchHay.includes("ferrovi");
-                    if (!isRail) return false;
-                } else if (sector !== "ALL") {
-                    if (secLow !== sector.toLowerCase()) return false;
-                }
-
-                if (relevance !== "ALL" && it.relevance.toLowerCase() !== relevance.toLowerCase()) return false;
-                if (status === "UPCOMING" && it.endMs && it.endMs < nowMs) return false;
+                if (sector !== "ALL" && it.sector.trim().toLowerCase() !== sector.toLowerCase()) return false;
+                if (relevance !== "ALL" && it.relevance.trim().toLowerCase() !== relevance.toLowerCase()) return false;
                 if (query && !it.searchHay.includes(query)) return false;
                 return true;
             });
 
             if (countEl) {
-                countEl.textContent = `${filtered.length} scioperi mostrati (su ${STRIKES_STATE.items.length} totali MIT)`;
+                countEl.textContent = `${filtered.length} scioperi mostrati (pagina ${STRIKES_STATE.page}, ${STRIKES_STATE.items.length} su questa pagina)`;
             }
 
             if (!filtered.length) {
@@ -4681,49 +4723,79 @@
             const it = STRIKES_STATE.items.find(x => x.id === strikeId);
             if (!it) return;
 
-            const extraEntries = Object.entries(it.extraAttrs || {});
+            const hiddenDetailKeys = new Set([
+                "inizio", "fine", "sindacato", "settore", "categoria", "modalita", "rilevanza",
+                "proclamazione", "ricezione", "stato", "status", "provincia", "regione",
+                "note", "dettagli", "bs-toggle", "bs-target", "toggle", "target"
+            ]);
+            const extraEntries = Object.entries(it.extraAttrs || {}).filter(([k]) =>
+                !hiddenDetailKeys.has(k.toLowerCase())
+            );
+
             const body = document.getElementById("strikeDetailBody");
             body.innerHTML = `
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="px-3 py-1 rounded-lg bg-slate-900 text-white font-mono text-xs font-bold">
-                        Dal ${escapeHtml(it.startDate)} al ${escapeHtml(it.endDate)}
-                    </span>
-                    <span class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 text-xs font-bold">${escapeHtml(it.sector)}</span>
-                    <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold">${escapeHtml(it.relevance)}</span>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                    <div>
+                        <span class="block font-extrabold text-slate-900">Inizio:</span>
+                        <span class="text-slate-600 font-mono">${escapeHtml(it.startDate || "N/D")}</span>
+                    </div>
+                    <div>
+                        <span class="block font-extrabold text-slate-900">Fine:</span>
+                        <span class="text-slate-600 font-mono">${escapeHtml(it.endDate || "N/D")}</span>
+                    </div>
+                    <div>
+                        <span class="block font-extrabold text-slate-900">Sindacato:</span>
+                        <span class="text-slate-600 uppercase">${escapeHtml(it.union || "N/D")}</span>
+                    </div>
+                    <div>
+                        <span class="block font-extrabold text-slate-900">Settore:</span>
+                        <span class="text-slate-600">${escapeHtml(it.sector || "N/D")}</span>
+                    </div>
+                    <div>
+                        <span class="block font-extrabold text-slate-900">Categoria:</span>
+                        <span class="text-slate-600 uppercase">${escapeHtml(it.category || "N/D")}</span>
+                    </div>
+                    <div>
+                        <span class="block font-extrabold text-slate-900">Rilevanza:</span>
+                        <span class="text-slate-600">${escapeHtml(it.relevance || "N/D")}</span>
+                    </div>
+                    <div>
+                        <span class="block font-extrabold text-slate-900">Stato:</span>
+                        <span class="text-slate-600">${escapeHtml(it.status || "In Programma")}</span>
+                    </div>
+                    <div>
+                        <span class="block font-extrabold text-slate-900">Modalità:</span>
+                        <span class="text-slate-600 uppercase">${escapeHtml(it.modality || "N/D")}</span>
+                    </div>
+                    <div>
+                        <span class="block font-extrabold text-slate-900">Data Proclamazione:</span>
+                        <span class="text-slate-600 font-mono">${escapeHtml(it.proclamationDate || "N/D")}</span>
+                    </div>
+                    <div>
+                        <span class="block font-extrabold text-slate-900">Data e ora Ricezione:</span>
+                        <span class="text-slate-600 font-mono">${escapeHtml(it.receptionDateTime || "N/D")}</span>
+                    </div>
+                    <div>
+                        <span class="block font-extrabold text-slate-900">Provincia:</span>
+                        <span class="text-slate-600">${escapeHtml(it.province || "N/D")}</span>
+                    </div>
+                    <div>
+                        <span class="block font-extrabold text-slate-900">Regione:</span>
+                        <span class="text-slate-600">${escapeHtml(it.region || "N/D")}</span>
+                    </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs">
-                    <div class="sm:col-span-2">
-                        <span class="block text-[11px] font-bold uppercase text-slate-400">Organizzazione Sindacale</span>
-                        <span class="font-extrabold text-sm text-slate-900">${escapeHtml(it.union)}</span>
+                <div class="pt-2 space-y-1.5">
+                    <span class="block font-extrabold text-slate-900">Note / Dettagli aggiuntivi:</span>
+                    <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-slate-500 text-sm">
+                        ${escapeHtml(it.notes || "N/D")}
                     </div>
-                    <div class="sm:col-span-2">
-                        <span class="block text-[11px] font-bold uppercase text-slate-400">Categoria / Personale interessato</span>
-                        <span class="font-semibold text-slate-800">${escapeHtml(it.category || "Non specificata")}</span>
-                    </div>
-                    <div class="sm:col-span-2">
-                        <span class="block text-[11px] font-bold uppercase text-slate-400">Modalità ed orari</span>
-                        <span class="font-semibold text-slate-800">${escapeHtml(it.modality || "Non specificata")}</span>
-                    </div>
-                    <div>
-                        <span class="block text-[11px] font-bold uppercase text-slate-400">Data proclamazione</span>
-                        <span class="font-mono font-bold text-slate-800">${escapeHtml(it.proclamationDate || "N/D")}</span>
-                    </div>
-                    <div>
-                        <span class="block text-[11px] font-bold uppercase text-slate-400">Data e ora ricezione MIT</span>
-                        <span class="font-mono font-bold text-slate-800">${escapeHtml(it.receptionDateTime || "N/D")}</span>
-                    </div>
-                    ${it.hiddenNotes ? `
-                        <div class="sm:col-span-2 pt-2 border-t border-slate-200">
-                            <span class="block text-[11px] font-bold uppercase text-slate-400">Note aggiuntive MIT</span>
-                            <span class="font-semibold text-slate-800">${escapeHtml(it.hiddenNotes)}</span>
-                        </div>` : ""}
-                    ${extraEntries.map(([k, v]) => `
-                        <div class="sm:col-span-2">
-                            <span class="block text-[11px] font-bold uppercase text-slate-400">${escapeHtml(k)}</span>
-                            <span class="font-semibold text-slate-800">${escapeHtml(v)}</span>
-                        </div>`).join("")}
                 </div>
+
+                ${extraEntries.length ? `
+                    <div class="pt-2 space-y-1 text-xs text-slate-500">
+                        ${extraEntries.map(([k, v]) => `<div><strong class="text-slate-700">${escapeHtml(k)}:</strong> ${escapeHtml(v)}</div>`).join("")}
+                    </div>` : ""}
             `;
 
             document.getElementById("strikeDetailModal").classList.remove("hidden");
@@ -4735,9 +4807,8 @@
         }
 
         function resetStrikesFilters() {
-            document.getElementById("strikesSectorSelect").value = "ALL_RAIL";
+            document.getElementById("strikesSectorSelect").value = "Ferroviario";
             document.getElementById("strikesRelevanceSelect").value = "ALL";
-            document.getElementById("strikesStatusSelect").value = "UPCOMING";
             document.getElementById("strikesSearchInput").value = "";
             renderMitStrikes();
         }
@@ -4745,7 +4816,6 @@
         function showAllMitSectors() {
             document.getElementById("strikesSectorSelect").value = "ALL";
             document.getElementById("strikesRelevanceSelect").value = "ALL";
-            document.getElementById("strikesStatusSelect").value = "ALL";
             document.getElementById("strikesSearchInput").value = "";
             renderMitStrikes();
         }
