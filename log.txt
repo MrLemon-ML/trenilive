@@ -297,3 +297,23 @@ VIAGGIATRENO LIVE - LOG DI SVILUPPO E ARCHITETTURA
   stazioni (10 min), news, lavori programmati e scioperi MIT (30 min).
 - Header X-Cache HIT/MISS per verificare la cache.
 ========================================================================
+========================================================================
+[2027-01-01] Tempi della cache in memoria:
+- ViaggiaTreno: 5 secondi. I dati dei treni cambiano spesso.
+  Un dato puo' essere vecchio al massimo 5 secondi.
+- Monitor RFI: 10 secondi. Orari e ritardi cambiano di continuo.
+  Un dato puo' essere vecchio al massimo 10 secondi.
+- Autocomplete stazioni: 10 minuti. L'elenco delle stazioni cambia
+  di rado, quindi 10 minuti vanno bene.
+  (Voce aggiunta in piu', non richiesta.)
+- News Trenitalia: 30 minuti. Le notizie cambiano raramente.
+- Lavori programmati: 30 minuti. I lavori cambiano raramente.
+- Scioperi MIT: 30 minuti. Il calendario cambia raramente.
+- Pulizia automatica: ogni 5 minuti cancella le voci scadute.
+- Limite massimo: 500 voci. Se la cache e' piena, si cancella
+  la voce piu' vecchia.
+- La cache e' in RAM e si svuota a ogni riavvio del server.
+- Header X-Cache: HIT = risposta dalla RAM, MISS = chiamata esterna.
+- Errore upstream: la risposta non entra in cache. La richiesta
+  successiva riprova il server esterno.
+========================================================================
